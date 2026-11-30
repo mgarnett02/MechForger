@@ -175,6 +175,32 @@ export const HEAT_SCALE: Record<number, string> = {
   5: '−1 Movement Points',
 };
 
+/**
+ * Aerospace heat scale effects (Total Warfare): random movement (a control roll) in place of lost Movement Points,
+ * and pilot damage from overheating.
+ */
+export const AERO_HEAT_SCALE: Record<number, string> = {
+  30: 'Shutdown',
+  28: 'Ammo explosion, avoid on 8+',
+  27: 'Pilot damage, avoid on 9+',
+  26: 'Shutdown, avoid on 10+',
+  25: 'Random movement, avoid on 10+',
+  24: '+4 Modifier to Fire',
+  23: 'Ammo explosion, avoid on 6+',
+  22: 'Shutdown, avoid on 8+',
+  21: 'Pilot damage, avoid on 6+',
+  20: 'Random movement, avoid on 8+',
+  19: 'Ammo explosion, avoid on 4+',
+  18: 'Shutdown, avoid on 6+',
+  17: '+3 Modifier to Fire',
+  15: 'Random movement, avoid on 7+',
+  14: 'Shutdown, avoid on 4+',
+  13: '+2 Modifier to Fire',
+  10: 'Random movement, avoid on 6+',
+  8: '+1 Modifier to Fire',
+  5: 'Random movement, avoid on 5+',
+};
+
 /** MechWarrior consciousness rolls by hits taken (6 = killed). */
 export const CONSCIOUSNESS = ['3', '5', '7', '10', '11', 'Dead'];
 
