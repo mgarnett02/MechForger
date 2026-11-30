@@ -1309,7 +1309,7 @@ export function StationaryRecordSheet({ design }: { design: StationaryDesign }) 
     name: e!.name.replace(/\s*\(\d+\)$/, ''), location: handheld ? 'Weapon' : 'Emplacement', shots: handheld ? i.shots ?? 0 : ammoShots(e!),
   }));
   return (
-    <article className="record-sheet vehicle battlearmor">
+    <article className="record-sheet vehicle battlearmor stationary">
       <SheetHeader kind={`${STATIONARY_KIND_NAMES[design.kind]} Record Sheet`} name={name} />
       <div className="rs-grid-ba">
         <Panel title={handheld ? 'Weapon Data' : 'Emplacement Data'} className="area-data">

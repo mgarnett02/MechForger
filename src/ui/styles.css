@@ -390,9 +390,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   padding: 10px 6px 5px; margin-top: 6px; break-inside: avoid; min-width: 0;
 }
 .rs-panel-title {
-  position: absolute; top: -8px; left: 10px; margin: 0;
+  position: absolute; top: -9px; left: 10px; margin: 0;
   background: #111; color: #fff; padding: 0 6px; border-radius: 3px;
-  font: 900 9pt/14px Impact, 'Arial Black', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.05em;
+  /* Impact is already heavy: a bold weight on it renders as smeared faux-bold, so it stays at its normal weight. */
+  font: 400 10.5pt/16px Impact, 'Arial Black', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.06em;
 }
 
 /* Data fields */
@@ -886,6 +887,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-trooper-track { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .rs-trooper-track .pips { display: inline-flex; flex-wrap: nowrap; }
 .protomech .rs-grid-ba { grid-template-columns: 1fr 1.15fr; }
+/* ProtoMech and emplacement data: clear space between the weapons, equipment and ammunition lists. */
+.protomech .rs-inventory > .rs-subtitle:not(:first-child), .stationary .rs-inventory > .rs-subtitle:not(:first-child) { margin-top: 12px !important; }
+.protomech .rs-inventory > .rs-subtitle:first-child, .stationary .rs-inventory > .rs-subtitle:first-child { margin-top: 8px; }
 .protomech .rs-troopers .pips { display: inline-flex; flex-wrap: wrap; }
 
 /* Infantry damage-by-troopers strip (editor and record sheet) */
