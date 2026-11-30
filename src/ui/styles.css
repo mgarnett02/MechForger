@@ -574,7 +574,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-heat-table td { text-align: center; padding: 0 2px; line-height: 1.1; }
 .rs-heat-table .left { text-align: left; }
 .rs-heat-table tbody tr:nth-child(even) td { background: #eee; }
-.rs-heat-sinks { border-top: 1.5px solid #111; margin-top: 3px; padding-top: 3px; display: flex; flex-direction: column; gap: 2px; }
+/* A line of space between the rule under the heat table and the heat sinks. */
+.rs-heat-sinks { border-top: 1.5px solid #111; margin-top: 3px; padding-top: 13px; display: flex; flex-direction: column; gap: 2px; }
+/* Spacecraft have no heat table above their heat sinks. */
+.record-sheet.vessel .rs-heat-sinks { padding-top: 3px; }
 .rs-heat-scale {
   border: 2px solid #111; border-radius: 9px; display: flex; flex-direction: column; align-items: stretch;
   overflow: hidden; margin-top: 6px; break-inside: avoid;
@@ -949,3 +952,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* Fighter pilot data: clear of the panel title, the lines spread evenly down the pane. */
 .record-sheet.fighter:not(.vessel) .area-crew { display: flex; flex-direction: column; justify-content: space-evenly; padding-top: 16px; }
 .record-sheet.fighter:not(.vessel) .area-crew .rs-fields { row-gap: 5px; }
+/* Battle armor, ProtoMech and emplacement sheets: half a line between the Ammunition heading and its bins. */
+.battlearmor .rs-inventory .rs-subtitle + .rs-ammo, .battlearmor .rs-inventory .rs-subtitle + .rs-empty { margin-top: 6px; }
+/* WarShips and other large craft: half a line between the structural integrity boxes and their box. */
+.rs-large-armor .rs-fighter-si { padding: 8px 10px; }
