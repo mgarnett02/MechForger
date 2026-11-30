@@ -857,10 +857,11 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-velocity-records .rs-velocity td { height: 12px; padding: 0; line-height: 1; }
 /* Fighter critical damage: left-aligned, centred down the pane and raised half a line. */
 .record-sheet.fighter .area-crit { display: flex; flex-direction: column; justify-content: center; align-items: stretch; }
-.record-sheet.fighter .area-crit > .rs-crit-boxes { position: relative; top: -0.6em; }
+/* Raised by taking spare space from above only, so the first line never reaches the panel title. */
+.record-sheet.fighter .area-crit > .rs-crit-boxes { margin-bottom: 1.2em; }
 /* Spacecraft critical damage: left-aligned, the lines a little apart from Avionics down. */
 .record-sheet.vessel .area-crit { justify-content: flex-start; align-items: stretch; }
-.record-sheet.vessel .area-crit > .rs-crit-boxes { top: 0; gap: 6px; margin-top: 2px; }
+.record-sheet.vessel .area-crit > .rs-crit-boxes { margin-bottom: 0; gap: 6px; margin-top: 2px; }
 .record-sheet.fighter .area-armor { display: flex; flex-direction: column; }
 .record-sheet.fighter .rs-vehicle-figure { flex: 1; grid-template-rows: 1fr 1.4fr 1fr; }
 .rs-fighter-si { flex-direction: column; gap: 4px; text-transform: none; letter-spacing: 0; color: #111; border-style: solid; }
@@ -919,6 +920,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-inf-damage { width: 100%; border-collapse: collapse; font-size: 7pt; margin-top: 4px; }
 .rs-inf-damage td, .rs-inf-damage th { border: 1px solid #111; text-align: center; padding: 1px 0; }
 .rs-inf-damage th { background: #eee; font-weight: 600; }
+/* The trooper rows shaded grey, so each pair of trooper and damage rows reads as one. */
+.rs-inf-damage tr.rs-inf-troopers td, .rs-inf-damage tr.rs-inf-troopers th { background: #d9d9d9; }
 .rs-grid-inf { flex: 1; display: grid; gap: 4px 7px; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto; grid-template-areas: "data crew" "dmg dmg"; align-items: start; align-content: start; }
 .rs-grid-inf .area-dmg { grid-area: dmg; }
 
@@ -956,3 +959,5 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .battlearmor .rs-inventory .rs-subtitle + .rs-ammo, .battlearmor .rs-inventory .rs-subtitle + .rs-empty { margin-top: 6px; }
 /* WarShips and other large craft: half a line between the structural integrity boxes and their box. */
 .rs-large-armor .rs-fighter-si { padding: 8px 10px; }
+/* Velocity records sit in the middle of their panel, top to bottom. */
+.rs-panel.rs-velocity-panel { display: flex; flex-direction: column; justify-content: center; }

@@ -1246,7 +1246,7 @@ export function VesselRecordSheet({ design }: { design: VesselDesign }) {
           ))}
         </Panel>
 
-        <Panel title="Velocity Record" className="area-notes">
+        <Panel title="Velocity Record" className="area-notes rs-velocity-panel">
           <table className="rs-velocity">
             <tbody>
               <tr><th>Turn #</th>{Array.from({ length: 10 }, (_, i) => <td key={i}>{i + 1}</td>)}</tr>
@@ -1599,7 +1599,7 @@ export function InfantryRecordSheet({ design }: { design: InfantryDesign }) {
               {Array.from({ length: rows }, (_, r) => {
                 const slice = table.slice(r * 15, r * 15 + 15);
                 return [
-                  <tr key={`t${r}`}><th>Troopers</th>{slice.map((_, i) => <td key={i}>{r * 15 + i + 1}</td>)}</tr>,
+                  <tr key={`t${r}`} className="rs-inf-troopers"><th>Troopers</th>{slice.map((_, i) => <td key={i}>{r * 15 + i + 1}</td>)}</tr>,
                   <tr key={`d${r}`}><th>Damage</th>{slice.map((v, i) => <td key={i}>{v}</td>)}</tr>,
                 ];
               })}
