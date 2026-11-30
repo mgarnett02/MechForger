@@ -414,6 +414,60 @@ function HeatScale({ scale }: { scale: Record<number, string> }) {
   );
 }
 
+/** External stores: ten write-in boxes for the ordnance carried, with the codes to write in them. */
+const STORE_CODES: [string, string][] = [['HE', 'High Explosive'], ['LG', 'Laser Guided'], ['C', 'Cluster'], ['RL', 'Rocket Launcher']];
+
+function ExternalStores() {
+  return (
+    <>
+      <div className="rs-stores">{Array.from({ length: 10 }, (_, i) => <span key={i} />)}</div>
+      <div className="rs-stores-key">
+        {STORE_CODES.map(([code, name]) => <span key={code}><b>{code}</b> – {name}</span>)}
+      </div>
+    </>
+  );
+}
+
+/**
+ * The advanced movement compass: a hex with its six directions A–F (A straight ahead, clockwise), each with a box
+ * to write the velocity in that direction.
+ */
+function MovementCompass() {
+  const r = 26;
+  const cx = 60;
+  const cy = 52;
+  // Flat-topped hex (BattleTech map hexes): corners at 0°, 60°, … ; facing A is the top edge.
+  const corners = Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  });
+  const faces = 'ABCDEF'.split('').map((letter, i) => {
+    const a = -Math.PI / 2 + (Math.PI / 3) * i; // edge midpoints, from the top, clockwise
+    return { letter, x: Math.cos(a), y: Math.sin(a) };
+  });
+  return (
+    <svg className="rs-compass" viewBox="0 0 120 104" role="img" aria-label="Advanced movement compass, directions A to F">
+      <polygon points={corners.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} fill="#fff" stroke="#111" strokeWidth="1.5" />
+      {faces.map(({ letter, x, y }) => (
+        <line key={letter} x1={cx} y1={cy} x2={cx + x * r * 0.87} y2={cy + y * r * 0.87} stroke="#999" strokeWidth="0.8" />
+      ))}
+      <circle cx={cx} cy={cy} r="2" fill="#111" />
+      {faces.map(({ letter, x, y }) => {
+        const lx = cx + x * (r * 0.87 + 9);
+        const ly = cy + y * (r * 0.87 + 9);
+        const bx = cx + x * (r * 0.87 + 23);
+        const by = cy + y * (r * 0.87 + 21);
+        return (
+          <g key={letter}>
+            <text x={lx} y={ly} textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="700">{letter}</text>
+            <rect x={bx - 7} y={by - 6} width="14" height="12" fill="#fff" stroke="#111" strokeWidth="1" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** A velocity record for ten turns, from `first`. */
 function VelocityRecord({ first }: { first: number }) {
   const cells = () => Array.from({ length: 10 }, (_, i) => <td key={i} />);
@@ -1034,12 +1088,20 @@ export function FighterRecordSheet({ design }: { design: FighterDesign }) {
           <AmmoTrack rows={data.ammo} />
         </Panel>
 
-        <Panel title="Velocity Record" className="area-notes">
-          <div className="rs-velocity-records">
-            <VelocityRecord first={1} />
-            <VelocityRecord first={11} />
-          </div>
-        </Panel>
+        <div className="rs-fighter-bottom area-notes">
+          <Panel title="Velocity Record" className="rs-velocity-panel">
+            <div className="rs-velocity-records">
+              <VelocityRecord first={1} />
+              <VelocityRecord first={11} />
+            </div>
+          </Panel>
+          <Panel title="External Stores" className="rs-stores-panel">
+            <ExternalStores />
+          </Panel>
+          <Panel title="Advanced Movement" className="rs-compass-panel">
+            <MovementCompass />
+          </Panel>
+        </div>
       </div>
       <Footer />
     </article>
