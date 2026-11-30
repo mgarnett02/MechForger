@@ -440,7 +440,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* BattleMech page grid */
 .rs-grid-mech {
   flex: 1; display: grid; gap: 4px 7px;
-  grid-template-columns: 1.12fr 1fr 34px;
+  grid-template-columns: 1.12fr 1fr 50px;
   grid-template-rows: auto auto 1fr auto;
   grid-template-areas:
     "data armor armor"
@@ -520,7 +520,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-armor-total { text-align: right; font-size: 7pt; margin-top: 3px; }
 
 /* Critical hit table */
-.rs-crit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; }
+.rs-crit-grid { display: flex; flex-direction: column; gap: 4px; }
+.rs-crit-grid > .rs-crit-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; flex-basis: auto; }
 .rs-crit-loc h4 { margin: 0 0 1px; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; border-bottom: 1.5px solid #111; }
 .rs-crit-group { display: flex; gap: 2px; margin-bottom: 2px; }
 .rs-crit-roll {
@@ -537,6 +538,23 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* Names still long after abbreviation are condensed slightly rather than cut off. */
 .rs-crit-group li.long { letter-spacing: -0.045em; font-size: 5.9pt; }
 .rs-slot-no { display: inline-block; width: 10px; }
+/* The table fills its panel: each row's height follows its slot groups and the lines share it evenly. */
+.area-crits { display: flex; flex-direction: column; }
+.area-crits > .rs-crit-grid { flex: 1; }
+.rs-crit-row > div { display: flex; flex-direction: column; }
+.rs-crit-loc { flex: 1; display: flex; flex-direction: column; }
+.rs-crit-loc .rs-crit-group { flex: 1 1 0; }
+.rs-crit-loc .rs-crit-group ol { display: flex; flex-direction: column; }
+.rs-crit-loc .rs-crit-group li { flex: 1 1 auto; display: flex; align-items: center; }
+.rs-crit-pad { flex: 1 1 0; margin: 7px 0 2px; }
+/* A clear gap between a location's 1-3 and 4-6 groups. */
+.rs-crit-group + .rs-crit-group { margin-top: 7px; }
+/* Tripods: the damage boxes under the head keep their own height. */
+.rs-crit-row > div > .rs-crit-damage { flex: none; }
+/* Warrior data: spread out to fill the panel beside the internal structure diagram. */
+.area-warrior { display: flex; flex-direction: column; justify-content: space-evenly; }
+.area-warrior .rs-fields { row-gap: 9px; margin-bottom: 6px; }
+.area-warrior .rs-hits th, .area-warrior .rs-hits td { padding-top: 3px; padding-bottom: 3px; }
 .rs-crit-damage {
   display: grid; grid-template-columns: max-content max-content; column-gap: 6px; row-gap: 4px;
   align-items: center; align-self: start; justify-self: center;
@@ -557,7 +575,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   overflow: hidden; margin-top: 6px; break-inside: avoid;
 }
 .rs-scale-title { writing-mode: vertical-rl; transform: rotate(180deg); align-self: center; font: 900 7pt Impact, 'Arial Black', sans-serif; text-transform: uppercase; padding: 3px 0; }
-.rs-scale-overflow { background: #111; color: #fff; font-size: 4.6pt; letter-spacing: -0.02em; text-align: center; padding: 2px 0; text-transform: uppercase; }
+.rs-scale-overflow { background: #111; color: #fff; font-size: 5.5pt; text-align: center; padding: 2px 0; text-transform: uppercase; white-space: nowrap; }
 .rs-scale-cell { flex: 1; border-top: 1px solid #111; font-size: 6.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center; min-height: 11px; }
 .rs-scale-cell.effect { background: #ddd; }
 
@@ -854,3 +872,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .franken-donors .c-loc { width: 2.6rem; } .franken-donors .c-tech { width: 4.8rem; } .franken-donors .c-tons { width: 4.4rem; } .franken-donors .c-is { width: 2.4rem; }
 .franken-donors td select, .franken-donors td input { width: 100%; min-width: 0; box-sizing: border-box; }
 .franken-donors p { margin: 0.35rem 0 0; }
+/* Heat data: the heat level table takes three quarters of the panel, its rows spread evenly. */
+.area-heat { display: flex; flex-direction: column; }
+.area-heat > .rs-heat-table { flex: 0 0 75%; height: 75%; }

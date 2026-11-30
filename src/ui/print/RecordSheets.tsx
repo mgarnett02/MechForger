@@ -296,6 +296,7 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
   const name = `${design.chassis} ${design.model}`.trim() || 'Unnamed';
   const structure = s.structure ?? { HD: 0, CT: 0, LT: 0, RT: 0, LA: 0, RA: 0, LL: 0, RL: 0, CL: 0 };
 
+  const critOrder = isTripod(design) ? TRIPOD_CRIT_ORDER : CRIT_ORDER;
   const damageBoxes = (
     <div className="rs-crit-damage">
       <div><span>Engine Hits</span><Circles n={3} /></div>
@@ -311,7 +312,9 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
   // Lower arm and hand actuators are items, but print like the other actuators (system slots, not equipment).
   const slotKind = (slot: (typeof s.slots)[Location]['slots'][number]) =>
     slot.kind === 'item' && design.equipment.some((e) => e.uid === slot.uid && isActuatorId(e.equipmentId)) ? 'fixed' : slot.kind;
-  const crit = (loc: Location) => {
+  const critGroups = (loc: Location) => (s.slots[loc].slots.length > 6 ? 2 : 1);
+  /** `rowGroups`: the most 6-slot groups in this location's row; shorter locations pad to it so their lines match. */
+  const crit = (loc: Location, rowGroups: number) => {
     const slots = s.slots[loc].slots;
     const groups = slots.length > 6 ? [slots.slice(0, 6), slots.slice(6)] : [slots];
     return (
@@ -333,6 +336,7 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
             </ol>
           </div>
         ))}
+        {groups.length < rowGroups && <div className="rs-crit-pad" style={{ flexGrow: rowGroups - groups.length }} />}
       </div>
     );
   };
@@ -398,16 +402,24 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
         </Panel>
 
         <Panel title="Critical Hit Table" className="area-crits">
+          {/* Rows share the panel's spare height by their slot groups (flex grow), so the lines spread out evenly. */}
           <div className="rs-crit-grid">
-            {(isTripod(design) ? TRIPOD_CRIT_ORDER : CRIT_ORDER).flat().map((loc, i) =>
-              loc ? (
-                <div key={loc}>
-                  {crit(loc)}
-                  {/* Tripods: the damage boxes sit under the (6-slot) head; the center leg takes their place. */}
-                  {loc === 'HD' && isTripod(design) && damageBoxes}
+            {critOrder.map((row, r) => {
+              const rowGroups = Math.max(...row.map((l) => (l ? critGroups(l) : 1)));
+              return (
+                <div key={r} className="rs-crit-row" style={{ flexGrow: rowGroups }}>
+                  {row.map((loc, i) =>
+                    loc ? (
+                      <div key={loc}>
+                        {crit(loc, rowGroups)}
+                        {/* Tripods: the damage boxes sit under the (6-slot) head; the center leg takes their place. */}
+                        {loc === 'HD' && isTripod(design) && damageBoxes}
+                      </div>
+                    ) : <div key={`dmg${i}`}>{damageBoxes}</div>,
+                  )}
                 </div>
-              ) : <div key={`dmg${i}`}>{damageBoxes}</div>,
-            )}
+              );
+            })}
           </div>
         </Panel>
 
