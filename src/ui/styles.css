@@ -404,6 +404,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-move { flex-basis: 100%; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .rs-move .rs-field { min-width: 0; }
 .rs-move .rs-value { min-width: 1.6em; text-align: center; }
+/* Unit data: labels and values in two aligned columns of (label, value). */
+.rs-fields.aligned { display: grid; grid-template-columns: max-content minmax(min-content, max-content) max-content minmax(min-content, max-content); gap: 2px 3px; justify-content: space-between; align-items: baseline; }
+/* Full-width rows must not widen the label and value columns: they size to the panel, not their text. */
+.rs-fields.aligned > .wide, .rs-fields.aligned > .rs-move { grid-column: 1 / -1; contain: inline-size; }
+.rs-fields.aligned > .rs-field:not(.wide) { display: contents; }
+.rs-fields.aligned > .rs-field:not(.wide) > .rs-value { margin-right: 5px; }
 .rs-subtitle { font-weight: 700; text-transform: uppercase; font-size: 7.5pt; border-bottom: 1.5px solid #111; margin-top: 4px; }
 .rs-subtitle span { font-weight: 400; text-transform: none; }
 
@@ -600,7 +606,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-hitloc-table th:first-child { width: 3.2em; }
 .rs-small-table tbody tr:nth-child(even) td { background: #f1f1f1; }
 .rs-small-table td.left, .rs-small-table th.left { text-align: left; }
-.rs-grid-vehicle.with-tables .area-notes .rs-lines { flex: none; height: 1.1in; min-height: 0; }
+.rs-grid-vehicle.with-tables .area-notes .rs-lines { flex: none; height: 0.95in; min-height: 0; }
 /* Vehicle ammunition: a small dot per shot, in groups of ten. */
 .pips.ammo-dots { gap: 1.2px; margin-top: 2px; }
 .rs-ammo:has(.ammo-dots) { gap: 5px; }

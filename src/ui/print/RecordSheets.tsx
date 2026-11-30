@@ -80,7 +80,8 @@ function Field({ label, value, wide }: { label: string; value?: ReactNode; wide?
   return (
     <div className={`rs-field ${wide ? 'wide' : ''}`}>
       <span className="rs-label">{label}:</span>
-      <span className="rs-value">{value ?? ''}</span>
+      {/* A cost never breaks before "C-bills", so the aligned data columns keep it on one line. */}
+      <span className="rs-value">{typeof value === 'string' ? value.replace(/ C-bills/g, ' C-bills') : value ?? ''}</span>
     </div>
   );
 }
@@ -341,7 +342,7 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
       <SheetHeader kind={design.lam ? "Land-Air 'Mech Record Sheet" : isIndustrial(design) ? 'IndustrialMech Record Sheet' : 'BattleMech Record Sheet'} name={config ? `${name} (${config})` : name} />
       <div className="rs-grid-mech">
         <Panel title="'Mech Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={config ? `${name} ${config}` : name} wide />
             <div className="rs-move">
               <span className="rs-label">Movement Points:</span>
@@ -474,7 +475,7 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
       <SheetHeader kind={kind} name={name} />
       <div className={`rs-grid-vehicle ${isVtol ? '' : 'with-tables'}`}>
         <Panel title="Vehicle Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={name} wide />
             <div className="rs-move">
               <span className="rs-label">Movement Points:</span>
@@ -618,7 +619,7 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
       <SheetHeader kind={kind} name={name} />
       <div className="rs-grid-vehicle">
         <Panel title="Vehicle Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={name} wide />
             <div className="rs-move">
               <span className="rs-label">{info.aero ? 'Thrust:' : 'Movement Points:'}</span>
@@ -746,7 +747,7 @@ export function FighterRecordSheet({ design }: { design: FighterDesign }) {
       <SheetHeader kind={kind} name={name} />
       <div className="rs-grid-fighter">
         <Panel title="Fighter Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={`${name}${design.omni ? ' (OmniFighter)' : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Thrust:</span>
@@ -874,7 +875,7 @@ export function VesselRecordSheet({ design }: { design: VesselDesign }) {
       <SheetHeader kind={kind} name={name} />
       <div className="rs-grid-fighter rs-grid-vessel">
         <Panel title="Craft Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={large ? name : `${name} (${design.military ? 'military' : 'civilian'} ${design.shape})`} wide />
             <div className="rs-move">
               <span className="rs-label">Thrust:</span>
@@ -1033,7 +1034,7 @@ export function BattleArmorRecordSheet({ design }: { design: BattleArmorDesign }
       <SheetHeader kind="Battle Armor Record Sheet" name={name} />
       <div className="rs-grid-ba">
         <Panel title="Squad Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={`${name} — ${BA_WEIGHT_CLASS_NAMES[design.weightClass]} ${design.chassisType}${design.exoskeleton ? ' exoskeleton' : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Movement:</span>
@@ -1118,7 +1119,7 @@ export function StationaryRecordSheet({ design }: { design: StationaryDesign }) 
       <SheetHeader kind={`${STATIONARY_KIND_NAMES[design.kind]} Record Sheet`} name={name} />
       <div className="rs-grid-ba">
         <Panel title={handheld ? 'Weapon Data' : 'Emplacement Data'} className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={`${name} — ${handheld ? `${design.tonnage}-ton handheld weapon` : `gun emplacement${design.turret ? ' (turret)' : ''}`}`} wide />
             <Field label="Tech Base" value={techBase(design)} />
             <Field label="Era" value={eraName(design)} />
@@ -1193,7 +1194,7 @@ export function ProtoMechRecordSheet({ design }: { design: ProtoMechDesign }) {
       <SheetHeader kind="ProtoMech Record Sheet" name={name} />
       <div className="rs-grid-ba">
         <Panel title="ProtoMech Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={`${name} — ${design.tonnage}-ton ${PROTO_MOTION_NAMES[design.motion].toLowerCase()}${s.ultraheavy ? ' (ultraheavy)' : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Movement:</span>
@@ -1287,7 +1288,7 @@ export function InfantryRecordSheet({ design }: { design: InfantryDesign }) {
       <SheetHeader kind="Infantry Record Sheet" name={name} />
       <div className="rs-grid-inf">
         <Panel title="Platoon Data" className="area-data">
-          <div className="rs-fields">
+          <div className="rs-fields aligned">
             <Field label="Type" value={`${INFANTRY_MOTION_NAMES[design.motion]}${design.beast ? ` (${design.beast})` : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Movement:</span>
