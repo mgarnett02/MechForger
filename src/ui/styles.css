@@ -412,6 +412,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-fields.aligned > .rs-field:not(.wide) > .rs-value { margin-right: 5px; }
 .rs-subtitle { font-weight: 700; text-transform: uppercase; font-size: 7.5pt; border-bottom: 1.5px solid #111; margin-top: 4px; }
 .rs-subtitle span { font-weight: 400; text-transform: none; }
+/* Clear space between the unit data fields and the inventory heading. */
+.rs-inventory { margin-top: 9px; }
 
 .rs-table { width: 100%; border-collapse: collapse; font-size: 7.5pt; }
 .rs-table th, .rs-table td { padding: 1px 3px; text-align: center; color: #111; }
