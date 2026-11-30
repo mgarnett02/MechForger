@@ -852,11 +852,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-grid-fighter .rs-scale-cell { min-height: 7px; font-size: 6pt; line-height: 1; }
 .rs-velocity-records .rs-velocity th { line-height: 1; padding-top: 0; padding-bottom: 0; }
 .rs-velocity-records .rs-velocity td { height: 12px; padding: 0; line-height: 1; }
-/* Fighter critical damage: the boxes centred in their pane. */
-.record-sheet.fighter .area-crit { display: flex; flex-direction: column; justify-content: center; align-items: center; }
-/* Spacecraft critical damage: left-aligned, the lines spread evenly down the pane. */
+/* Fighter critical damage: left-aligned, centred down the pane and raised half a line. */
+.record-sheet.fighter .area-crit { display: flex; flex-direction: column; justify-content: center; align-items: stretch; }
+.record-sheet.fighter .area-crit > .rs-crit-boxes { position: relative; top: -0.6em; }
+/* Spacecraft critical damage: left-aligned, the lines a little apart from Avionics down. */
 .record-sheet.vessel .area-crit { justify-content: flex-start; align-items: stretch; }
-.record-sheet.vessel .area-crit > .rs-crit-boxes { flex: 1; justify-content: space-evenly; }
+.record-sheet.vessel .area-crit > .rs-crit-boxes { top: 0; gap: 6px; margin-top: 2px; }
 .record-sheet.fighter .area-armor { display: flex; flex-direction: column; }
 .record-sheet.fighter .rs-vehicle-figure { flex: 1; grid-template-rows: 1fr 1.4fr 1fr; }
 .rs-fighter-si { flex-direction: column; gap: 4px; text-transform: none; letter-spacing: 0; color: #111; border-style: solid; }
