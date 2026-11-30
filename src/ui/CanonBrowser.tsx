@@ -228,9 +228,13 @@ export function CanonBrowser({ unit, onLoad, onClose }: Props) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal canon" role="dialog" aria-modal="true" aria-labelledby="canon-title" onClick={(e) => e.stopPropagation()}>
-        <div className="row wrap">
+        <div className="row">
           <h2 id="canon-title" style={{ margin: 0 }}>Canon units</h2>
-          <div className="segmented" role="radiogroup" aria-label="Unit type">
+          <span className="spacer" />
+          <button onClick={onClose}>Close</button>
+        </div>
+        {/* The unit types fill the dialog's width, so the last lines up with the filters below. */}
+        <div className="segmented canon-kinds" role="radiogroup" aria-label="Unit type">
             <button role="radio" aria-checked={kind === 'mech'} className={kind === 'mech' ? 'active' : ''} onClick={() => switchKind('mech')}>BattleMechs</button>
             <button role="radio" aria-checked={kind === 'vehicle'} className={kind === 'vehicle' ? 'active' : ''} onClick={() => switchKind('vehicle')}>Vehicles</button>
             <button role="radio" aria-checked={kind === 'support'} className={kind === 'support' ? 'active' : ''} onClick={() => switchKind('support')}>Support vehicles</button>
@@ -240,9 +244,6 @@ export function CanonBrowser({ unit, onLoad, onClose }: Props) {
             <button role="radio" aria-checked={kind === 'protomech'} className={kind === 'protomech' ? 'active' : ''} onClick={() => switchKind('protomech')}>ProtoMechs</button>
             <button role="radio" aria-checked={kind === 'stationary'} className={kind === 'stationary' ? 'active' : ''} onClick={() => switchKind('stationary')}>Emplacements / handheld</button>
             <button role="radio" aria-checked={kind === 'infantry'} className={kind === 'infantry' ? 'active' : ''} onClick={() => switchKind('infantry')}>Infantry</button>
-          </div>
-          <span className="spacer" />
-          <button onClick={onClose}>Close</button>
         </div>
 
         <div className="canon-filters">

@@ -391,7 +391,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 .rs-panel-title {
   position: absolute; top: -8px; left: 10px; margin: 0;
-  background: #fff; padding: 0 5px;
+  background: #111; color: #fff; padding: 0 6px; border-radius: 3px;
   font: 900 9pt/14px Impact, 'Arial Black', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.05em;
 }
 
@@ -410,6 +410,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-fields.aligned > .wide, .rs-fields.aligned > .rs-move { grid-column: 1 / -1; contain: inline-size; }
 .rs-fields.aligned > .rs-field:not(.wide) { display: contents; }
 .rs-fields.aligned > .rs-field:not(.wide) > .rs-value { margin-right: 5px; }
+.rs-fields.aligned > .rs-field.span > .rs-label { grid-column: 1; }
+.rs-fields.aligned > .rs-field.span > .rs-value { grid-column: 2 / -1; margin-right: 0; }
 .rs-subtitle { font-weight: 700; text-transform: uppercase; font-size: 7.5pt; border-bottom: 1.5px solid #111; margin-top: 4px; }
 .rs-subtitle span { font-weight: 400; text-transform: none; }
 /* Clear space between the unit data fields and the inventory heading. */
@@ -644,6 +646,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* Vehicle ammunition: a small box per shot, in groups of ten lined up in columns. */
 .ammo-dots { display: grid; column-gap: 5px; row-gap: 1.5px; margin-top: 2px; justify-content: start; }
 .rs-ammo:has(.ammo-dots) { gap: 5px; }
+/* Battle armor / ProtoMech ammunition: a numbered row of boxes for each trooper or ProtoMech. */
+.rs-unit-ammo-rows { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
+.rs-unit-ammo-row { display: inline-flex; align-items: flex-start; gap: 3px; font-size: 6.5pt; }
+.rs-unit-ammo-row .ammo-dots { margin-top: 1px; }
 .pips.ammo-group { flex-wrap: nowrap; gap: 1.2px; justify-content: flex-start; }
 .pips.ammo-group > span { width: 5.5px; height: 5.5px; border-width: 0.8px; }
 .rs-vehicle-figure {
@@ -772,6 +778,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 
 /* Canon unit browser */
 .modal.canon { width: min(1100px, 100%); height: min(860px, calc(100vh - 32px)); display: flex; flex-direction: column; }
+.segmented.canon-kinds { display: flex; flex-wrap: wrap; margin-top: 0.75rem; }
+.segmented.canon-kinds button { flex: 1 1 auto; white-space: nowrap; }
 .canon-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0 0.25rem; }
 .canon-filters input[type=search] { flex: 1 1 260px; }
 .canon-list { flex: 1; overflow: auto; border: 1px solid var(--border); border-radius: 8px; min-height: 0; }
@@ -825,8 +833,13 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
     "ammo heat scale"
     "notes notes notes";
 }
-.rs-velocity-records { display: flex; gap: 10px; }
-.rs-velocity-records > .rs-velocity { flex: 1; min-width: 0; }
+.rs-velocity-records { display: flex; flex-direction: column; gap: 6px; }
+/* The heat scale column may shrink (its cells still stretch to fill), so the stacked velocity records fit. */
+.rs-grid-fighter .rs-scale-cell { min-height: 8px; font-size: 6pt; }
+.rs-velocity-records .rs-velocity th { line-height: 1; padding-top: 0; padding-bottom: 0; }
+.rs-velocity-records .rs-velocity td { height: 12px; padding: 0; line-height: 1; }
+/* Fighter critical damage: the boxes centred in their pane. */
+.record-sheet.fighter .area-crit { display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .record-sheet.fighter .area-armor { display: flex; flex-direction: column; }
 .record-sheet.fighter .rs-vehicle-figure { flex: 1; grid-template-rows: 1fr 1.4fr 1fr; }
 .rs-fighter-si { flex-direction: column; gap: 4px; text-transform: none; letter-spacing: 0; color: #111; border-style: solid; }
@@ -836,7 +849,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .record-sheet.fighter .vplate-lw { border-radius: 14px 4px 4px 6px; }
 .record-sheet.fighter .vplate-rw { border-radius: 4px 14px 6px 4px; }
 .quarters-grid { display: flex; flex-direction: column; gap: 0.3rem; }
-.rs-ammo-line { display: flex; justify-content: space-between; font-size: 7pt; border-bottom: 1px dotted #999; padding: 2px 0; }
+/* Spacecraft ammunition: name, then "Shots" and the bin size in fixed columns so they line up. */
+.rs-ammo-line { display: grid; grid-template-columns: 1fr auto 2.5em; column-gap: 3px; align-items: baseline; font-size: 7pt; border-bottom: 1px dotted #999; padding: 2px 0; }
+.rs-ammo-line .num { text-align: left; }
 .rs-cargo td { font-size: 7pt; }
 .record-sheet.vessel .rs-vehicle-figure .pips > span { width: 7px; height: 7px; border-width: 1px; }
 .record-sheet.vessel .rs-vehicle-figure .pips { gap: 1.5px; }

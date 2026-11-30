@@ -33,7 +33,7 @@ import { getMM, has, mmName } from '../../rules/mmEquipment';
 import type { InfantryDesign } from '../../rules/infantry';
 import { INFANTRY_MOTION_NAMES, SPECIALIZATION_NAMES, computeInfantry, damageTable, infantryBV, infantryCost } from '../../rules/infantry';
 import type { AmmoRow, EquipmentRow, WeaponRow } from '../../rules/recordSheet';
-import { AERO_HEAT_SCALE, CONSCIOUSNESS, HEAT_SCALE, mechSheetData, vehicleSheetData } from '../../rules/recordSheet';
+import { AERO_HEAT_SCALE, CONSCIOUSNESS, HEAT_SCALE, ammoShots, mechSheetData, vehicleSheetData } from '../../rules/recordSheet';
 import type { VehicleArmorLocation, VehicleDesign } from '../../rules/vehicle';
 import { validate } from '../../rules/validation';
 import { validateVehicle } from '../../rules/vehicle';
@@ -77,9 +77,13 @@ function Panel({ title, children, className = '' }: { title: string; children: R
   );
 }
 
-function Field({ label, value, wide }: { label: string; value?: ReactNode; wide?: boolean }) {
+/**
+ * A labelled value. `wide`: a row of its own; `span`: a row of its own in an aligned data block, with the label in
+ * the first label column and the value lined up under the values above.
+ */
+function Field({ label, value, wide, span }: { label: string; value?: ReactNode; wide?: boolean; span?: boolean }) {
   return (
-    <div className={`rs-field ${wide ? 'wide' : ''}`}>
+    <div className={`rs-field ${wide ? 'wide' : ''} ${span ? 'span' : ''}`}>
       <span className="rs-label">{label}:</span>
       {/* A cost never breaks before "C-bills", so the aligned data columns keep it on one line. */}
       <span className="rs-value">{typeof value === 'string' ? value.replace(/ C-bills/g, ' C-bills') : value ?? ''}</span>
@@ -140,41 +144,37 @@ function Inventory({ rows, equipment, showHeat }: { rows: WeaponRow[]; equipment
   );
 }
 
-/** Shots up to which vehicle sheets print a box per shot (machine gun bins: 100 per half ton, 200 per ton). */
-const AMMO_DOTS_MAX = 200;
+/** Shots up to which a bin prints a box per shot (machine gun bins: 100 per half ton, 200 per ton). */
+const AMMO_BOXES_MAX = 200;
 
 /**
- * Ammo bins: tick boxes for small bins, a write-in counter for large ones. With `dots` (vehicle sheets), every
- * bin up to 200 shots gets a small box per shot, in groups of ten.
+ * Ammo bins: a small box per shot, in groups of ten lined up in columns; only bins over 200 shots get a write-in
+ * counter. `groupsPerLine`: how many groups of ten fit across the sheet's ammunition panel.
  */
-function AmmoTrack({ rows, dots }: { rows: AmmoRow[]; dots?: boolean }) {
+function AmmoTrack({ rows, groupsPerLine = 4 }: { rows: AmmoRow[]; groupsPerLine?: number }) {
   if (!rows.length) return <p className="rs-empty">No ammunition carried.</p>;
+  const twoColumns = rows.length > 8;
   return (
-    <ul className={`rs-ammo ${rows.length > 8 && !dots ? 'two-columns' : ''}`}>
+    <ul className={`rs-ammo ${twoColumns ? 'two-columns' : ''}`}>
       {rows.map((r, i) => (
         <li key={i}>
           <span className="rs-ammo-name">{r.name} <span className="rs-muted">[{r.location}]</span></span>
-          {dots && r.shots <= AMMO_DOTS_MAX
-            ? <AmmoDots shots={r.shots} />
-            : r.shots <= 40
-              ? <span className="pips structure">{Array.from({ length: r.shots }, (_, j) => <span key={j} />)}</span>
-              : <span className="rs-write-in">Shots: ______ / {r.shots}</span>}
+          {r.shots <= AMMO_BOXES_MAX
+            ? <AmmoBoxes shots={r.shots} groupsPerLine={twoColumns ? Math.max(1, Math.floor(groupsPerLine / 2)) : groupsPerLine} />
+            : <span className="rs-write-in">Shots: ______ / {r.shots}</span>}
         </li>
       ))}
     </ul>
   );
 }
 
-/** Groups of ten that fit on one line of the ammunition panel. */
-const AMMO_GROUPS_PER_LINE = 6;
-
 /**
  * A box per shot in groups of ten, laid out in columns: a bin too long for one line is split over balanced lines
- * (100 shots: two lines of five groups) with its groups stacked in line.
+ * (100 shots, five groups a line: two lines of five) with its groups stacked in line.
  */
-function AmmoDots({ shots }: { shots: number }) {
+function AmmoBoxes({ shots, groupsPerLine }: { shots: number; groupsPerLine: number }) {
   const groups = Math.ceil(shots / 10);
-  const lines = Math.ceil(groups / AMMO_GROUPS_PER_LINE);
+  const lines = Math.ceil(groups / groupsPerLine);
   const perLine = Math.ceil(groups / lines);
   return (
     <span className="ammo-dots" aria-label={`${shots} shots`} style={{ gridTemplateColumns: `repeat(${perLine}, max-content)` }}>
@@ -184,6 +184,40 @@ function AmmoDots({ shots }: { shots: number }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * Battle armor and ProtoMech ammunition: each bin is carried by every trooper (or ProtoMech) of the squad (or
+ * Point), so each gets its own row of boxes, numbered like the armor rows.
+ */
+function UnitAmmoTrack({ bins, units }: { bins: { key: string; name: string; location: string; shots: number; only?: number }[]; units: number }) {
+  if (!bins.length) return null;
+  // Matching bins carried by single troopers (one Narc pod each, say) share an entry, a row per trooper.
+  const merged: { key: string; name: string; location: string; shots: number; rows: number[] }[] = [];
+  for (const b of bins) {
+    const location = b.only ? b.location.replace(/ T\d+$/, '') : b.location;
+    const same = b.only ? merged.find((m) => m.name === b.name && m.shots === b.shots && m.location === location && m.rows.length < units && m.key.startsWith('one:')) : undefined;
+    if (same) same.rows.push(b.only!);
+    else merged.push({ key: `${b.only ? 'one:' : ''}${b.key}`, name: b.name, location, shots: b.shots, rows: b.only ? [b.only] : Array.from({ length: units }, (_, u) => u + 1) });
+  }
+  return (
+    <>
+      <div className="rs-subtitle" style={{ marginTop: 4 }}>Ammunition <span>(per {units === 5 ? 'ProtoMech' : 'trooper'})</span></div>
+      <ul className="rs-ammo rs-unit-ammo">
+        {merged.map((b) => (
+          <li key={b.key}>
+            <span className="rs-ammo-name">{b.name} <span className="rs-muted">[{b.location}] · {b.shots} shot{b.shots === 1 ? '' : 's'}</span></span>
+            <span className="rs-unit-ammo-rows">
+              {/* Only the troopers carrying the bin get a row. */}
+              {b.rows.map((n) => (
+                <span key={n} className="rs-unit-ammo-row"><b>{n}</b><AmmoBoxes shots={b.shots} groupsPerLine={2} /></span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -698,7 +732,7 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
         </Panel>
 
         <Panel title="Ammunition" className="area-ammo">
-          <AmmoTrack rows={data.ammo} dots />
+          <AmmoTrack rows={data.ammo} groupsPerLine={5} />
         </Panel>
 
         {!tablesApart && tables}
@@ -791,7 +825,7 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
             {design.fuel > 0 && <Field label="Fuel" value={`${fmt(design.fuel)} t`} />}
             {design.fireControl !== 'none' && <Field label="Fire Control" value={design.fireControl === 'basic' ? 'Basic' : 'Advanced'} />}
             {design.chassisMods.length > 0 && (
-              <Field label="Chassis Mods" value={design.chassisMods.map((id) => CHASSIS_MODS.find((m) => m.id === id)?.name ?? id).join(', ')} wide />
+              <Field label="Chassis Mods" value={design.chassisMods.map((id) => CHASSIS_MODS.find((m) => m.id === id)?.name ?? id).join(', ')} span />
             )}
           </div>
           <Inventory rows={weapons} equipment={equipment} showHeat={false} />
@@ -843,7 +877,7 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
         </Panel>
 
         <Panel title="Ammunition" className="area-ammo">
-          <AmmoTrack rows={ammo} dots={!info.aero} />
+          <AmmoTrack rows={ammo} groupsPerLine={5} />
         </Panel>
 
         {withTables && !tablesApart && tables}
@@ -979,8 +1013,9 @@ export function FighterRecordSheet({ design }: { design: FighterDesign }) {
             <>
               <HeatTable scale={AERO_HEAT_SCALE} />
               <div className="rs-heat-sinks">
-                <div className="rs-hs-label">Heat Sinks: <b>{s.heatSinks.total}</b> ({design.heatSinkType === 'double' ? 'Double' : 'Single'})</div>
-                <div className="rs-hs-label">Dissipation: <b>{s.heatSinks.dissipation}</b></div>
+                <div className="rs-hs-label">
+                  Heat Sinks: <b>{s.heatSinks.total}</b> ({design.heatSinkType === 'double' ? 'Double' : 'Single'}) · Dissipation: <b>{s.heatSinks.dissipation}</b>
+                </div>
                 <Circles n={s.heatSinks.total} />
               </div>
               <p className="rs-note">* All weapons: {s.weaponHeat} heat</p>
@@ -1045,7 +1080,7 @@ export function VesselRecordSheet({ design }: { design: VesselDesign }) {
             <Field label="Fuel" value={`${s.fuelPoints.toLocaleString('en-US')} points`} />
             <Field label="Crew" value={`${design.crew.crew} (${design.crew.officers} off., ${design.crew.gunners} gun.)`} />
             {large && <Field label="K-F Drive" value={`${DRIVE_NAMES[design.driveCore]}${design.driveCore === 'primitive' ? `, ${design.jumpRange ?? 30} LY` : ''}${design.driveCore !== 'none' ? ` (integrity ${kfIntegrity(design)})` : ''}${design.lfBattery ? ', L-F battery' : ''}`} />}
-            {large && <Field label="Fittings" value={[design.sail && 'jump sail', design.hpg && 'HPG', design.dockingCollars && `${design.dockingCollars} docking collar${design.dockingCollars === 1 ? '' : 's'}`, design.gravDecks.length && `${design.gravDecks.length} grav deck${design.gravDecks.length === 1 ? '' : 's'}`].filter(Boolean).join(', ') || '—'} wide />}
+            {large && <Field label="Fittings" value={[design.sail && 'jump sail', design.hpg && 'HPG', design.dockingCollars && `${design.dockingCollars} docking collar${design.dockingCollars === 1 ? '' : 's'}`, design.gravDecks.length && `${design.gravDecks.length} grav deck${design.gravDecks.length === 1 ? '' : 's'}`].filter(Boolean).join(', ') || '—'} span />}
           </div>
           <div className="rs-inventory">
             <div className="rs-subtitle">{dropship || large ? 'Weapon Bays' : 'Weapons'} <span>(attack values by range bracket{hasCapital ? '; [C] = capital scale' : ''})</span></div>
@@ -1107,7 +1142,7 @@ export function VesselRecordSheet({ design }: { design: VesselDesign }) {
               <tr><td className="left">Life boats / escape pods</td><td colSpan={2}>{design.lifeboats} / {design.escapePods}</td></tr>
             </tbody>
           </table>
-          <div className="rs-fields" style={{ marginTop: 4 }}>
+          <div className="rs-fields" style={{ marginTop: 12 }}>
             <Field label="Gunnery Skill" /><Field label="Piloting Skill" />
           </div>
         </Panel>
@@ -1140,7 +1175,7 @@ export function VesselRecordSheet({ design }: { design: VesselDesign }) {
           <h4 className="rs-subtitle" style={{ marginTop: 6 }}>Ammunition</h4>
           {data.ammo.length === 0 && <p className="rs-note left">None</p>}
           {data.ammo.map((a, i) => (
-            <div key={i} className="rs-ammo-line"><span>{a.name} [{a.location}]</span><span>Shots: ____ / {a.shots}</span></div>
+            <div key={i} className="rs-ammo-line"><span>{a.name} [{a.location}]</span><span>Shots: ____ /</span><span className="num">{a.shots}</span></div>
           ))}
         </Panel>
 
@@ -1170,7 +1205,8 @@ export function BattleArmorRecordSheet({ design }: { design: BattleArmorDesign }
   const bv = battleArmorBV(design);
   const items = design.equipment.map((i) => ({ i, e: getMM(i.equipmentId) })).filter((x): x is { i: BAItem; e: MMItem } => !!x.e && x.e.kind !== 'baArmor');
   const weapons = items.filter(({ e }) => e.kind === 'baWeapon' || e.kind === 'infantryWeapon');
-  const other = items.filter(({ e }) => e.kind !== 'baWeapon' && e.kind !== 'infantryWeapon');
+  const other = items.filter(({ e }) => e.kind !== 'baWeapon' && e.kind !== 'infantryWeapon' && e.kind !== 'ammo');
+  const ammoBins = items.filter(({ e }) => e.kind === 'ammo');
   const loc = (i: BAItem) => (i.mount ? { body: 'Body', LA: 'LA', RA: 'RA', turret: 'Tur' }[i.mount] : i.dwp ? 'DWP' : '—') + (i.trooper ? ` T${i.trooper}` : '');
   const dmg = (e: MMItem) => {
     if (e.kind === 'infantryWeapon') return `${e.infantryDamage ?? '—'} (AP)`;
@@ -1225,11 +1261,12 @@ export function BattleArmorRecordSheet({ design }: { design: BattleArmorDesign }
             <table className="rs-table">
               <tbody>
                 {other.map(({ i, e }) => (
-                  <tr key={i.uid}><td className="left">{mmName(e)}{e.kind === 'ammo' ? ` (${i.shots ?? 1} shots)` : ''}</td><td>{loc(i)}</td></tr>
+                  <tr key={i.uid}><td className="left">{mmName(e)}</td><td>{loc(i)}</td></tr>
                 ))}
                 {other.length === 0 && <tr><td colSpan={2} className="rs-empty">None</td></tr>}
               </tbody>
             </table>
+            <UnitAmmoTrack units={design.squadSize} bins={ammoBins.map(({ i, e }) => ({ key: i.uid, name: mmName(e), location: loc(i), shots: i.shots ?? 1, only: i.trooper }))} />
           </div>
         </Panel>
 
@@ -1266,7 +1303,11 @@ export function StationaryRecordSheet({ design }: { design: StationaryDesign }) 
   const handheld = design.kind === 'handheld';
   const items = design.equipment.map((i) => ({ i, e: getEquipment(i.equipmentId) })).filter((x) => !!x.e);
   const weapons = items.filter(({ e }) => e!.isWeapon);
-  const other = items.filter(({ e }) => !e!.isWeapon);
+  const other = items.filter(({ e }) => !e!.isWeapon && e!.category !== 'Ammo');
+  // Ammunition: a handheld weapon's bins hold the shots set in the design; an emplacement's, a standard ton's worth.
+  const ammo: AmmoRow[] = items.filter(({ e }) => e!.category === 'Ammo').map(({ i, e }) => ({
+    name: e!.name.replace(/\s*\(\d+\)$/, ''), location: handheld ? 'Weapon' : 'Emplacement', shots: handheld ? i.shots ?? 0 : ammoShots(e!),
+  }));
   return (
     <article className="record-sheet vehicle battlearmor">
       <SheetHeader kind={`${STATIONARY_KIND_NAMES[design.kind]} Record Sheet`} name={name} />
@@ -1295,13 +1336,15 @@ export function StationaryRecordSheet({ design }: { design: StationaryDesign }) 
                 {weapons.length === 0 && <tr><td colSpan={7} className="rs-empty">No weapons</td></tr>}
               </tbody>
             </table>
-            <div className="rs-subtitle" style={{ marginTop: 4 }}>Equipment and ammunition</div>
+            <div className="rs-subtitle" style={{ marginTop: 4 }}>Equipment</div>
             <table className="rs-table">
               <tbody>
                 {other.map(({ i }) => <tr key={i.uid}><td className="left">{stationaryItemLabel(design, i)}</td></tr>)}
                 {other.length === 0 && <tr><td className="rs-empty">None</td></tr>}
               </tbody>
             </table>
+            <div className="rs-subtitle" style={{ marginTop: 4 }}>Ammunition</div>
+            <AmmoTrack rows={ammo} groupsPerLine={5} />
           </div>
         </Panel>
         <Panel title={handheld ? 'Armor' : 'Crew'} className="area-armor">
@@ -1335,7 +1378,8 @@ export function ProtoMechRecordSheet({ design }: { design: ProtoMechDesign }) {
   const items = design.equipment.map((i) => ({ i, e: getMM(i.equipmentId) }))
     .filter((x): x is { i: ProtoItem; e: MMItem } => !!x.e && !has(x.e, 'F_JUMP_JET') && !has(x.e, 'F_EI_INTERFACE'));
   const weapons = items.filter(({ e }) => e.kind !== 'misc' && e.kind !== 'ammo');
-  const other = items.filter(({ e }) => e.kind === 'misc' || e.kind === 'ammo');
+  const other = items.filter(({ e }) => e.kind === 'misc');
+  const ammoBins = items.filter(({ e }) => e.kind === 'ammo');
   const dmg = (e: MMItem) => {
     if (typeof e.damage === 'number') return String(e.damage);
     if (e.rackSize) return `${/SRM/.test(e.ammoType ?? '') ? 2 : 1}/Msl [${e.rackSize}]`;
@@ -1385,11 +1429,12 @@ export function ProtoMechRecordSheet({ design }: { design: ProtoMechDesign }) {
             <table className="rs-table">
               <tbody>
                 {other.map(({ i, e }) => (
-                  <tr key={i.uid}><td className="left">{mmName(e)}{e.kind === 'ammo' ? ` (${i.shots ?? 0} shots)` : ''}</td><td>{i.location === 'BD' ? 'Body' : i.location ?? '—'}</td></tr>
+                  <tr key={i.uid}><td className="left">{mmName(e)}</td><td>{i.location === 'BD' ? 'Body' : i.location ?? '—'}</td></tr>
                 ))}
                 {other.length === 0 && <tr><td colSpan={2} className="rs-empty">None</td></tr>}
               </tbody>
             </table>
+            <UnitAmmoTrack units={5} bins={ammoBins.map(({ i, e }) => ({ key: i.uid, name: mmName(e), location: i.location === 'BD' ? 'Body' : i.location ?? '—', shots: i.shots ?? 0 }))} />
           </div>
         </Panel>
 
