@@ -63,6 +63,11 @@ function Pips({ count, kind }: { count: number; kind: 'armor' | 'structure' }) {
   );
 }
 
+/** Armor diagram plates: heavily armored locations print smaller dots so they pack inside the plate's shape. */
+function plateDensity(armor: number): string {
+  return armor > 60 ? 'denser' : armor > 30 ? 'dense' : '';
+}
+
 function Circles({ n }: { n: number }) {
   return <span className="rs-circles">{Array.from({ length: n }, (_, i) => <span key={i} />)}</span>;
 }
@@ -686,7 +691,7 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
         <Panel title="Armor Diagram" className="area-armor">
           <div className={`rs-vehicle-figure motive-${design.motive} ${design.turret ? 'with-turret' : ''} ${isVtol ? 'vtol' : ''} ${hasSixFacings(design) ? 'large' : ''} ${design.dualTurret ? 'dual' : ''}`}>
             {s.armorLocations.map((l) => (
-              <div key={l} className={`rs-plate vplate-${l.toLowerCase()} ${design.armor[l] > 60 ? 'denser' : design.armor[l] > 30 ? 'dense' : ''}`} style={{ gridArea: l.toLowerCase() }}>
+              <div key={l} className={`rs-plate vplate-${l.toLowerCase()} ${plateDensity(design.armor[l])}`} style={{ gridArea: l.toLowerCase() }}>
                 <div className="rs-plate-label">{locName(l)} <b>({design.armor[l]})</b></div>
                 <Pips count={design.armor[l]} kind="armor" />
                 <div className="rs-plate-is">
@@ -834,7 +839,7 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
         <Panel title="Armor Diagram" className="area-armor">
           <div className={`rs-vehicle-figure ${info.aero ? 'aero' : ''} ${design.turret ? 'with-turret' : ''} ${design.svType === 'vtol' ? 'vtol' : ''} ${isLargeSupportTank(design) ? 'large' : ''}`}>
             {s.armorLocations.map((l) => (
-              <div key={l} className={`rs-plate vplate-${l.toLowerCase()}`} style={{ gridArea: l.toLowerCase() }}>
+              <div key={l} className={`rs-plate vplate-${l.toLowerCase()} ${plateDensity(design.armor[l] ?? 0)}`} style={{ gridArea: l.toLowerCase() }}>
                 <div className="rs-plate-label">{SV_LOCATION_NAMES[l]} <b>({design.armor[l] ?? 0})</b></div>
                 <Pips count={design.armor[l] ?? 0} kind="armor" />
               </div>
@@ -901,7 +906,7 @@ function FighterInventory({ rows, equipment }: { rows: FighterWeaponRow[]; equip
   return (
     <div className="rs-inventory">
       <div className="rs-subtitle">Weapons &amp; Equipment Inventory <span>(attack values by range bracket)</span></div>
-      <table className="rs-table">
+      <table className={`rs-table ${rows.length + equipment.length > 10 ? 'dense' : ''}`}>
         <thead>
           <tr><th>Qty</th><th className="left">Type</th><th>Loc</th><th>Ht</th><th>SRV</th><th>MRV</th><th>LRV</th><th>ERV</th></tr>
         </thead>
@@ -962,7 +967,7 @@ export function FighterRecordSheet({ design }: { design: FighterDesign }) {
         <Panel title="Armor Diagram" className="area-armor">
           <div className="rs-vehicle-figure aero">
             {FIGHTER_PLATES.map(([arc, area]) => (
-              <div key={arc} className={`rs-plate vplate-${area}`} style={{ gridArea: area }}>
+              <div key={arc} className={`rs-plate vplate-${area} ${plateDensity(design.armor[arc])}`} style={{ gridArea: area }}>
                 <div className="rs-plate-label">
                   {FIGHTER_LOCATION_NAMES[arc]} <b>({design.armor[arc]})</b> · TH {armorThreshold(design.armor[arc])}
                 </div>
