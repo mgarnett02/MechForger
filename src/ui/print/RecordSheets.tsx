@@ -182,7 +182,28 @@ function VehicleCritTable() {
         <thead><tr><th>2D6</th><th>Front</th><th>Side</th><th>Rear</th><th>Turret</th></tr></thead>
         <tbody>{VEHICLE_CRITS.map(([roll, ...cells]) => <tr key={roll}><td>{roll}</td>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
       </table>
-      <p className="rs-note">*Engine Hit if the vehicle has no I.C.E. or fuel cell engine. **Weapon Destroyed if it carries no ammunition.</p>
+      <p className="rs-note">*Engine Hit without an I.C.E. or fuel cell engine. **Weapon Destroyed if no ammunition.</p>
+    </>
+  );
+}
+
+/** Ground Combat Vehicle Hit Location Table (Total Warfare), one row per attack direction, rolls 2–12 across. */
+const VEHICLE_HIT_LOCATIONS: [string, string[]][] = [
+  ['Front', ['Front (crit)*', 'Front†', 'Front†', 'Right Side†', 'Front', 'Front', 'Front', 'Left Side†', 'Turret', 'Turret', 'Turret (crit)*']],
+  ['Rear', ['Rear (crit)*', 'Rear†', 'Rear†', 'Left Side†', 'Rear', 'Rear', 'Rear', 'Right Side†', 'Turret', 'Turret', 'Turret (crit)*']],
+  ['Side', ['Side (crit)*', 'Side†', 'Front†', 'Front†', 'Side', 'Side', 'Side (crit)*', 'Rear†', 'Turret', 'Turret', 'Turret (crit)*']],
+];
+
+function VehicleHitLocationTable() {
+  return (
+    <>
+      <table className="rs-table rs-small-table rs-hitloc-table">
+        <thead><tr><th className="left">Attack</th>{[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => <th key={n}>{n}</th>)}</tr></thead>
+        <tbody>{VEHICLE_HIT_LOCATIONS.map(([dir, cells]) => <tr key={dir}><td className="left"><b>{dir}</b></td>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+      </table>
+      <p className="rs-note">
+        Side: the side attacked. *Roll on the Critical Hits Table. †Roll on the Motive System Damage Table. No turret: hits go to the attacked side.
+      </p>
     </>
   );
 }
@@ -427,6 +448,16 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
 // Vehicles
 // ---------------------------------------------------------------------------
 
+/** A critical damage line: its checkboxes sit in fixed columns so they line up with the lines above and below. */
+function CritRow({ label, marks }: { label: string; marks: string[] }) {
+  return (
+    <div className="rs-crit-row">
+      <span>{label}</span>
+      {marks.map((m, i) => <span key={i} className="rs-crit-cell"><span className="rs-check" /><i>{m}</i></span>)}
+    </div>
+  );
+}
+
 export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
   const s = computeVehicle(design);
   const data = vehicleSheetData(design);
@@ -501,11 +532,11 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
 
         <Panel title="Critical Damage" className="area-crit">
           <div className="rs-crit-boxes">
-            {design.turret && <div><span>{turretName(design)} Locked</span><span className="rs-check" /></div>}
-            <div><span>Engine Hit</span><span className="rs-check" /></div>
-            <div><span>Sensor Hits</span><span className="rs-check" /><i>+1</i><span className="rs-check" /><i>+2</i><span className="rs-check" /><i>+3</i><span className="rs-check" /><i>D</i></div>
-            {!isVtol && <div><span>{naval ? 'Propulsion Hits' : 'Motive System Hits'}</span><span className="rs-check" /><i>+1</i><span className="rs-check" /><i>+2</i><span className="rs-check" /><i>+3</i></div>}
-            {isVtol && <div><span>Rotor Hits</span><span className="rs-check" /><span className="rs-check" /><span className="rs-check" /></div>}
+            {design.turret && <CritRow label={`${turretName(design)} Locked`} marks={['']} />}
+            <CritRow label="Engine Hit" marks={['']} />
+            <CritRow label="Sensor Hits" marks={['+1', '+2', '+3', 'D']} />
+            {!isVtol && <CritRow label={naval ? 'Propulsion Hits' : 'Motive System Hits'} marks={['+1', '+2', '+3']} />}
+            {isVtol && <CritRow label="Rotor Hits" marks={['', '', '']} />}
             <div className="rs-stabilizers">
               <span>Stabilizers</span>
               {sides.map((l) => <label key={l}>{VEHICLE_LOCATION_NAMES[l]} <span className="rs-check" /></label>)}
@@ -518,6 +549,11 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
           <AmmoTrack rows={data.ammo} dots />
         </Panel>
 
+        {!isVtol && (
+          <Panel title="Hit Location Table" className="area-hitloc">
+            <VehicleHitLocationTable />
+          </Panel>
+        )}
         {!isVtol && (
           <Panel title="Critical Hits Table" className="area-crittable">
             <VehicleCritTable />

@@ -580,23 +580,30 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-grid-vehicle.with-tables {
   grid-template-columns: 1.25fr 1fr;
   /* Spare height goes to the ammunition panel (and the armor diagram beside it), not the notes. */
-  grid-template-rows: auto auto auto 1fr auto auto;
+  grid-template-rows: auto auto 1fr auto auto auto auto;
   grid-template-areas:
     "data armor"
-    "crew armor"
     "crit armor"
     "ammo armor"
+    "ammo crew"
+    "hitloc hitloc"
     "crittable motive"
     "notes notes";
 }
-.area-crittable { grid-area: crittable; } .area-motive { grid-area: motive; }
+.area-hitloc { grid-area: hitloc; } .area-crittable { grid-area: crittable; } .area-motive { grid-area: motive; }
 .rs-small-table { font-size: 6.3pt; }
-.rs-small-table td, .rs-small-table th { padding: 0 2px; line-height: 1.25; }
+.rs-small-table td, .rs-small-table th { padding: 0 2px; line-height: 1.45; }
+/* Clear space between the underlined headings and the first row. */
+.rs-small-table th { padding-bottom: 2px; }
+.rs-small-table tbody tr:first-child td { padding-top: 3px; }
+.rs-hitloc-table { table-layout: fixed; }
+.rs-hitloc-table th:first-child { width: 3.2em; }
 .rs-small-table tbody tr:nth-child(even) td { background: #f1f1f1; }
 .rs-small-table td.left, .rs-small-table th.left { text-align: left; }
 .rs-grid-vehicle.with-tables .area-notes .rs-lines { flex: none; height: 1.1in; min-height: 0; }
 /* Vehicle ammunition: a small dot per shot, in groups of ten. */
-.pips.ammo-dots { gap: 1.2px; }
+.pips.ammo-dots { gap: 1.2px; margin-top: 2px; }
+.rs-ammo:has(.ammo-dots) { gap: 5px; }
 .pips.ammo-dots > span { width: 5px; height: 5px; border-radius: 50%; border-width: 0.8px; }
 .pips.ammo-dots > span:nth-child(10n) { margin-right: 3px; }
 .rs-vehicle-figure {
@@ -637,6 +644,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-crit-boxes > div { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .rs-crit-boxes > div > span:first-child { font-weight: 700; min-width: 8.5em; }
 .rs-crit-boxes i { font-style: normal; margin-right: 6px; }
+.rs-crit-boxes > .rs-crit-row { display: grid; grid-template-columns: 9.5em repeat(4, 2.6em); gap: 0; flex-wrap: nowrap; }
+.rs-crit-cell { display: flex; align-items: center; }
+.rs-crit-cell i { margin-right: 0; }
 .rs-stabilizers label { margin-right: 6px; white-space: nowrap; }
 .area-notes { display: flex; flex-direction: column; }
 .rs-lines { flex: 1; min-height: 1in; background: repeating-linear-gradient(#fff 0 15px, #bbb 15px 16px); }
