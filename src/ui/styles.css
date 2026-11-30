@@ -21,6 +21,7 @@
   --band-short: #f7f5f1;
   --band-medium: #efece6;
   --band-long: #e6e2da;
+  --band-extreme: #dcd7cd;
   color-scheme: light;
 }
 /* Dark theme: chosen explicitly, or following the system when set to System. */
@@ -46,7 +47,7 @@
   --chart-grid: #2c2f34;
   --band-short: #22252a;
   --band-medium: #282b30;
-  --band-long: #2f3338;
+  --band-long: #2f3338; --band-extreme: #363b41;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -72,7 +73,7 @@
     --chart-grid: #2c2f34;
     --band-short: #22252a;
     --band-medium: #282b30;
-    --band-long: #2f3338;
+    --band-long: #2f3338; --band-extreme: #363b41;
     color-scheme: dark;
   }
 }
@@ -156,6 +157,9 @@ label.check { display: inline-flex; align-items: center; gap: 0.3rem; margin-rig
   align-items: center;
 }
 .form-grid > label { color: var(--muted); }
+/* Let the value column shrink and wrap inside the panel instead of spilling past its edge. */
+.form-grid > div { min-width: 0; }
+.form-grid select { max-width: 100%; }
 
 table { border-collapse: collapse; width: 100%; }
 th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.82rem; }
@@ -572,6 +576,29 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
     "ammo armor"
     "notes notes";
 }
+/* Ground and naval vehicles: the critical hits and motive damage tables, and a shorter notes area. */
+.rs-grid-vehicle.with-tables {
+  grid-template-columns: 1.25fr 1fr;
+  /* Spare height goes to the ammunition panel (and the armor diagram beside it), not the notes. */
+  grid-template-rows: auto auto auto 1fr auto auto;
+  grid-template-areas:
+    "data armor"
+    "crew armor"
+    "crit armor"
+    "ammo armor"
+    "crittable motive"
+    "notes notes";
+}
+.area-crittable { grid-area: crittable; } .area-motive { grid-area: motive; }
+.rs-small-table { font-size: 6.3pt; }
+.rs-small-table td, .rs-small-table th { padding: 0 2px; line-height: 1.25; }
+.rs-small-table tbody tr:nth-child(even) td { background: #f1f1f1; }
+.rs-small-table td.left, .rs-small-table th.left { text-align: left; }
+.rs-grid-vehicle.with-tables .area-notes .rs-lines { flex: none; height: 1.1in; min-height: 0; }
+/* Vehicle ammunition: a small dot per shot, in groups of ten. */
+.pips.ammo-dots { gap: 1.2px; }
+.pips.ammo-dots > span { width: 5px; height: 5px; border-radius: 50%; border-width: 0.8px; }
+.pips.ammo-dots > span:nth-child(10n) { margin-right: 3px; }
 .rs-vehicle-figure {
   display: grid; gap: 4px; grid-template-columns: 1fr 1.15fr 1fr;
   grid-template-areas: "fr fr fr" "ls body rs" "rr rr rr";
@@ -655,6 +682,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .band-short { fill: var(--band-short); background: var(--band-short); }
 .band-medium { fill: var(--band-medium); background: var(--band-medium); }
 .band-long { fill: var(--band-long); background: var(--band-long); }
+.band-extreme { fill: var(--band-extreme); background: var(--band-extreme); }
 .dmg-tip { position: absolute; top: 4px; min-width: 11rem; max-width: 15rem; pointer-events: none; z-index: 2;
   background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.35rem 0.5rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }

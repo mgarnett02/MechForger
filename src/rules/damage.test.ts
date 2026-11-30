@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { addEquipment, newDesign } from './edit';
-import { averageClusterHits, damageByRange, damageProfiles, hitChance } from './damage';
+import { averageClusterHits, battleArmorDamage, damageByRange, damageProfiles, fighterDamage, hitChance, infantryDamage, protoMechDamage, vehicleDamage } from './damage';
+import { addVehicleItem, newVehicle, setVehicleItemLocation } from './vehicle';
+import { addFighterItem, newFighter } from './fighter';
+import { addBAItem, newBattleArmor } from './battlearmor';
+import { addProtoItem, newProtoMech } from './protomech';
+import { computeInfantry, newInfantry } from './infantry';
+import { AERO_AV } from './aeroAV';
 import { getEquipment } from './equipment';
 import type { MechDesign } from './types';
 
@@ -64,5 +70,60 @@ describe('damage by range', () => {
     expect(cool.weapons.map((w) => w.name).sort()).toEqual(['Medium Laser', 'PPC']);
     expect(cool.heldBack).toBe(2);
     expect(cool.ideal).toBe(15);
+  });
+});
+
+describe('damage by range for other unit types', () => {
+  it('weapons without a long range (heavy machine guns) still count', () => {
+    const p = damageByRange(withWeapons(['heavy-machine-gun'], 'LT', newDesign('3062')), 10, false).points;
+    expect(p.map((x) => x.expected)).toEqual([3 * hitChance(4), 3 * hitChance(6)]);
+  });
+
+  it('combat vehicles count the front and turrets, not the sides or rear', () => {
+    let v = newVehicle('3062');
+    for (const [id, loc] of [['ac-20', 'TU'], ['medium-laser', 'FR'], ['large-laser', 'RR'], ['machine-gun', 'LS']] as const) {
+      v = addVehicleItem(v, id);
+      v = setVehicleItemLocation(v, v.equipment.at(-1)!.uid, loc);
+    }
+    const p = vehicleDamage(v);
+    expect(p.points[2].expected).toBeCloseTo((20 + 5) * hitChance(4));
+    expect(p.omitted.sort()).toEqual(['Large Laser', 'Machine Gun']);
+    expect(p.heatBudget).toBeNull();
+  });
+
+  it('fighters fire by attack value on the space map, out to extreme range', () => {
+    let f = newFighter('3062');
+    for (const [id, loc] of [['large-laser', 'NOS'], ['medium-laser', 'AFT']] as const) {
+      f = addFighterItem(f, id);
+      f = { ...f, equipment: f.equipment.map((e, i) => (i === f.equipment.length - 1 ? { ...e, location: loc } : e)) };
+    }
+    const p = fighterDamage(f, 10, false);
+    const av = AERO_AV['large-laser'];
+    expect(p.points).toHaveLength(av[3] ? 25 : av[2] ? 20 : 12);
+    expect(p.points[0].expected).toBeCloseTo(av[0] * hitChance(4));
+    expect(p.points[7].expected).toBeCloseTo(av[1] * hitChance(6));
+    expect(p.omitted).toEqual(['Medium Laser']);
+  });
+
+  it('battle armor squads roll on the Cluster Hits Table for their troopers', () => {
+    let b = { ...newBattleArmor('3050'), squadSize: 4 };
+    b = addBAItem(b, 'ISBAMediumLaser', 'RA');
+    b = addBAItem(b, 'ISBASRM2', 'body');
+    const p = battleArmorDamage(b).points;
+    // 3 hexes: four lasers (cluster of 4 troopers) and eight SRM missiles (4 troopers × 2), all at 4+.
+    expect(p[2].expected).toBeCloseTo(hitChance(4) * (averageClusterHits(4) * 5 + averageClusterHits(8) * 2));
+    expect(p[2].ideal).toBe(4 * 5 + 8 * 2);
+  });
+
+  it('ProtoMechs and conventional infantry', () => {
+    let pm = newProtoMech('3062');
+    pm = addProtoItem(pm, 'CLStreakSRM4', 'TO');
+    expect(protoMechDamage(pm).points[0].expected).toBeCloseTo(hitChance(4) * 8);
+    const inf = newInfantry('3025');
+    const s = computeInfantry(inf);
+    const p = infantryDamage(inf).points;
+    expect(p).toHaveLength(3); // assault rifle: range 1
+    expect(p[0].ideal).toBe(Math.round(s.damagePerTrooper * s.troopers));
+    expect(p[2].expected).toBeCloseTo(p[0].ideal * hitChance(8));
   });
 });

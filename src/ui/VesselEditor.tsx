@@ -20,6 +20,8 @@ import { AERO_AV } from '../rules/aeroAV';
 import { vesselBV, vesselCost } from '../rules/battleValue';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { vesselDamage } from '../rules/damage';
 
 interface Props {
   design: VesselDesign;
@@ -214,7 +216,7 @@ function VesselChassisPanel({ design, summary, update }: Props) {
             <option value="single">Single</option>
             <option value="double" disabled={!componentAvailable(HEAT_SINK_OPTIONS.double, design.era, design.techBase, design.mixedTech)}>Double</option>
           </select>
-          <span className="muted"> {hs.free} free · dissipates {hs.dissipation}</span>
+          <div className="small muted">{hs.free} free · dissipates {hs.dissipation}</div>
         </div>
 
         <label>Fuel</label>
@@ -247,24 +249,26 @@ function VesselArmorPanel({ design, summary, update }: Props) {
         <span className="muted small">{Number.isInteger(ppt) ? ppt : ppt.toFixed(2)} pts/ton</span>
       </h2>
       <table className="armor-table">
-        <thead><tr><th>Arc</th><th>Armor</th><th>Threshold</th></tr></thead>
+        <thead><tr><th>Arc</th><th className="c">Armor</th><th className="c">Threshold</th><th className="num">Max</th></tr></thead>
         <tbody>
           {armorArcs(design).map((l) => (
             <tr key={l}>
               <td>{VESSEL_LOCATION_NAMES[l]}</td>
-              <td>
+              <td className="c">
                 <NumberField label={`${VESSEL_LOCATION_NAMES[l]} armor`} value={design.armor[l]} min={0} width="4.5rem"
                   onChange={(n) => update((d) => ({ ...d, armor: { ...d.armor, [l]: Math.max(0, Math.floor(n)) } }))} />
               </td>
-              <td className="num muted">{armorThreshold(design.armor[l])}</td>
+              <td className="c muted">{armorThreshold(design.armor[l])}</td>
+              <td />
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <td>Total</td>
-            <td className={`num ${summary.weights.armor > summary.armorMaxWeight ? 'bad' : ''}`}>{summary.armorTotal}</td>
-            <td className="num muted">of {summary.armorMax}</td>
+            <td>Total <span className="muted small">({summary.armorTotal} armor pts)</span></td>
+            <td className={`c ${summary.weights.armor > summary.armorMaxWeight ? 'bad' : ''}`}>{summary.armorTotal}</td>
+            <td />
+            <td className="num muted">{summary.armorMax}</td>
           </tr>
         </tfoot>
       </table>
@@ -519,6 +523,8 @@ function VesselSummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted">SI</span> {design.si}</div>
       </div>
       <ValueCard bv={bv} cost={cost} />
+      <DamageChart aero compute={(neutral) => vesselDamage(design, summary.heatSinks.dissipation, neutral)}
+        heatBudget={summary.heatSinks.dissipation} counts="Nose and forward side-arc weapons (rear-facing ones aside)." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0 ? <span className="ok small">✓ legal design</span> : <span className="bad small">{errors.length} error{errors.length > 1 ? 's' : ''}</span>}

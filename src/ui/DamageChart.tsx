@@ -1,12 +1,16 @@
-import { useMemo, useRef, useState } from 'react';
-import type { MechDesign } from '../rules/types';
-import type { MechSummary } from '../rules/construction';
-import type { Bracket, RangePoint } from '../rules/damage';
-import { BASE_TO_HIT, damageByRange } from '../rules/damage';
+import { useRef, useState } from 'react';
+import type { Bracket, DamageProfile, RangePoint } from '../rules/damage';
+import { BASE_TO_HIT } from '../rules/damage';
 
 interface Props {
-  design: MechDesign;
-  summary: MechSummary;
+  /** The unit's damage by range, with or without the heat-neutral limit. */
+  compute: (heatNeutral: boolean) => DamageProfile;
+  /** Heat the unit dissipates per turn; null hides the heat-neutral option (units that do not track heat). */
+  heatBudget: number | null;
+  /** Which weapons count (e.g. "Front, turret and sponson weapons."), shown with the assumptions. */
+  counts: string;
+  /** Aerospace units: attack values on the space map (short 1–6, medium 7–12, long 13–20, extreme 21–25). */
+  aero?: boolean;
 }
 
 const W = 400;
@@ -14,7 +18,7 @@ const H = 190;
 const M = { top: 10, right: 12, bottom: 26, left: 34 };
 const PW = W - M.left - M.right;
 const PH = H - M.top - M.bottom;
-const BRACKETS: Bracket[] = ['short', 'medium', 'long'];
+const BRACKETS: Bracket[] = ['short', 'medium', 'long', 'extreme'];
 
 const fmt = (n: number) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1));
 
@@ -31,28 +35,33 @@ function ticks(max: number): number[] {
 
 /** The bracket most of a range's expected damage is fired at (shades the plot behind it). */
 function mainBracket(p: RangePoint): Bracket | null {
-  const by: Record<Bracket, number> = { short: 0, medium: 0, long: 0 };
+  const by: Record<Bracket, number> = { short: 0, medium: 0, long: 0, extreme: 0 };
   for (const w of p.weapons) by[w.bracket] += w.expected;
   const best = BRACKETS.reduce((a, b) => (by[b] > by[a] ? b : a));
   return by[best] > 0 ? best : null;
 }
 
 /** Expected and best-case damage of the forward weapons at every range, with an optional heat-neutral limit. */
-export function DamageChart({ design, summary }: Props) {
-  const [heatNeutral, setHeatNeutral] = useState(false);
+export function DamageChart({ compute, heatBudget, counts, aero }: Props) {
+  const [heatNeutralChoice, setHeatNeutral] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const budget = summary.heatSinks.dissipation;
-  const data = useMemo(() => damageByRange(design, budget, heatNeutral), [design, budget, heatNeutral]);
+  const budget = heatBudget ?? 0;
+  const heatNeutral = heatBudget !== null && heatNeutralChoice;
+  const data = compute(heatNeutral);
   const pts = data.points;
+  // Only the brackets this unit's weapons reach (extreme: aerospace units only).
+  const brackets = BRACKETS.filter((b) => b !== 'extreme' || pts.some((p) => p.weapons.some((w) => w.bracket === 'extreme')));
 
   const header = (
     <div className="dmg-head">
       <h3>Damage by range</h3>
-      <label className="check small" title="Fire only the weapons the heat sinks can cool each turn, picked for the most damage">
-        <input type="checkbox" checked={heatNeutral} onChange={(e) => setHeatNeutral(e.target.checked)} />
-        Heat-neutral ({budget} heat/turn)
-      </label>
+      {heatBudget !== null && (
+        <label className="check small" title="Fire only the weapons the heat sinks can cool each turn, picked for the most damage">
+          <input type="checkbox" checked={heatNeutral} onChange={(e) => setHeatNeutral(e.target.checked)} />
+          Heat-neutral ({budget} heat/turn)
+        </label>
+      )}
     </div>
   );
   if (!pts.length) {
@@ -96,7 +105,7 @@ export function DamageChart({ design, summary }: Props) {
         <span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" className="dmg-line" /></svg> Expected</span>
         <span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" className="dmg-line ideal" /></svg> If every shot hits</span>
         <span className="dmg-bands" title="The range bracket most of the expected damage is fired at">
-          {BRACKETS.map((b) => <span key={b}><i className={`dmg-swatch band-${b}`} />{b}</span>)}
+          {brackets.map((b) => <span key={b}><i className={`dmg-swatch band-${b}`} />{b}</span>)}
         </span>
       </div>
       <div className="dmg-plot" onPointerLeave={() => setHover(null)}>
@@ -145,18 +154,21 @@ export function DamageChart({ design, summary }: Props) {
       <details className="dmg-details small">
         <summary>Table and assumptions</summary>
         <p className="muted">
-          Gunnery {BASE_TO_HIT}, no movement or terrain modifiers; +0 / +2 / +4 at short / medium / long range and +1 per hex
-          inside minimum range; pulse lasers −2, a targeting computer −1. Missiles, cluster weapons and Ultra / Rotary autocannon
-          (at full rate) land the average of the Cluster Hits Table; Streaks hit with every missile; LB-X fire slugs.
+          {counts}{' '}
+          {aero
+            ? <>Gunnery {BASE_TO_HIT}; attack values on the space map, +0 / +2 / +4 / +6 at short (1–6) / medium (7–12) / long (13–20) / extreme (21–25) range; pulse lasers −2. Capital weapons in standard-scale damage.</>
+            : <>Gunnery {BASE_TO_HIT}, no movement or terrain modifiers; +0 / +2 / +4 at short / medium / long range and +1 per hex
+              inside minimum range; pulse lasers −2, a targeting computer −1. Missiles, cluster weapons and Ultra / Rotary autocannon
+              (at full rate) land the average of the Cluster Hits Table; Streaks hit with every missile; LB-X fire slugs.</>}
           {heatNeutral && ` Heat-neutral: the weapons fired at each range are the best set within ${budget} heat.`}
-          {data.omitted.length > 0 && ` Not counted (rear-facing, unallocated or no direct damage): ${[...new Set(data.omitted)].join(', ')}.`}
+          {data.omitted.length > 0 && ` Not counted (facing away, unallocated or no direct damage): ${[...new Set(data.omitted)].join(', ')}.`}
         </p>
         <div className="table-scroll">
           <table className="dmg-table">
-            <thead><tr><th>Hexes</th><th>Expected</th><th>All hit</th><th>Heat</th></tr></thead>
+            <thead><tr><th>Hexes</th><th>Expected</th><th>All hit</th>{heatBudget !== null && <th>Heat</th>}</tr></thead>
             <tbody>
               {pts.map((p) => (
-                <tr key={p.hex}><td className="num">{p.hex}</td><td className="num">{fmt(p.expected)}</td><td className="num">{fmt(p.ideal)}</td><td className="num">{p.heat}</td></tr>
+                <tr key={p.hex}><td className="num">{p.hex}</td><td className="num">{fmt(p.expected)}</td><td className="num">{fmt(p.ideal)}</td>{heatBudget !== null && <td className="num">{p.heat}</td>}</tr>
               ))}
             </tbody>
           </table>

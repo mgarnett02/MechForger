@@ -12,6 +12,8 @@ import {
 } from '../rules/battlearmor';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { battleArmorDamage } from '../rules/damage';
 
 interface Props {
   design: BattleArmorDesign;
@@ -327,6 +329,7 @@ function BASummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted">BV / trooper</span> {Math.round(bv.perTrooper)}</div>
       </div>
       <ValueCard bv={{ ...bv, approximate: false }} cost={{ ...cost, approximate: false }} />
+      <DamageChart compute={() => battleArmorDamage(design)} heatBudget={null} counts="Each weapon fired by every trooper carrying it; the squad rolls on the Cluster Hits Table for its troopers (and their missiles)." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0 ? <span className="ok small">✓ legal design</span> : <span className="bad small">{errors.length} error{errors.length > 1 ? 's' : ''}</span>}

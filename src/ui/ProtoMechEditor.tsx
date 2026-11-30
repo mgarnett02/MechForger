@@ -10,6 +10,8 @@ import {
 } from '../rules/protomech';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { protoMechDamage } from '../rules/damage';
 
 interface Props {
   design: ProtoMechDesign;
@@ -125,25 +127,33 @@ function ProtoArmorPanel({ design, summary, update }: Props) {
           ))}
         </select>
       </h2>
-      <table className="weights">
-        <thead><tr><th>Location</th><th>Structure</th><th>Armor</th><th className="num">Max</th></tr></thead>
+      <table className="armor-table">
+        <thead><tr><th>Location</th><th className="c">IS</th><th className="c">Armor</th><th className="num">Max</th></tr></thead>
         <tbody>
           {locs.map((l) => (
             <tr key={l}>
               <td>{PROTO_LOCATION_NAMES[l]}</td>
-              <td className="num">{summary.structure[l]}</td>
-              <td>
+              <td className="c muted">{summary.structure[l]}</td>
+              <td className="c">
                 <NumberField label={`${PROTO_LOCATION_NAMES[l]} armor`} value={design.armor[l]} min={0} max={protoMaxArmor(design, l)}
                   onChange={(n) => update((d) => ({ ...d, armor: { ...d.armor, [l]: Math.max(0, Math.round(n)) } }))} />
               </td>
-              <td className="num">{protoMaxArmor(design, l)}</td>
+              <td className="num muted">{protoMaxArmor(design, l)}</td>
             </tr>
           ))}
         </tbody>
+        <tfoot>
+          <tr>
+            <td>Total <span className="muted small">({summary.armorTotal} armor pts)</span></td>
+            <td className="c">{locs.reduce((a, l) => a + summary.structure[l], 0)}</td>
+            <td className={`c ${summary.armorTotal > summary.armorMaxTotal ? 'bad' : ''}`}>{summary.armorTotal}</td>
+            <td className="num muted">{summary.armorMaxTotal}</td>
+          </tr>
+        </tfoot>
       </table>
       <p className="row wrap small">
         <span className={summary.armorTotal > summary.armorMaxTotal ? 'bad' : 'muted'}>
-          {summary.armorTotal} / {summary.armorMaxTotal} points · {Math.round((armor?.weightPerPoint ?? 0.05) * 1000)} kg/pt · {tons(summary.weights.armor)}
+          {Math.round((armor?.weightPerPoint ?? 0.05) * 1000)} kg/pt · {tons(summary.weights.armor)}
         </span>
         <button className="small" onClick={() => update(maximizeProtoArmor)}>Maximize</button>
       </p>
@@ -283,6 +293,7 @@ function ProtoSummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted">Engine</span> {summary.rating}</div>
       </div>
       <ValueCard bv={{ ...bv, approximate: false }} cost={{ ...cost, approximate: false }} />
+      <DamageChart compute={() => protoMechDamage(design)} heatBudget={null} counts="Forward-firing weapons." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0 ? <span className="ok small">✓ legal design</span> : <span className="bad small">{errors.length} error{errors.length > 1 ? 's' : ''}</span>}

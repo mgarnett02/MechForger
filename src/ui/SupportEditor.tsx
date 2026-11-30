@@ -15,6 +15,8 @@ import {
 } from '../rules/support';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { supportDamage } from '../rules/damage';
 import { supportBV, supportCost } from '../rules/battleValue';
 import type { VehicleArmorType } from '../rules/vehicle';
 import { ARMOR_NAMES, ARMOR_OPTIONS, armorPointsPerTon, componentAvailable } from '../rules/tables';
@@ -215,24 +217,24 @@ function SupportArmorPanel({ design, summary, update }: Props) {
         {design.armorType && <span className="muted small"> {Math.round(armorPointsPerTon(design.armorType, design.techBase) * 100) / 100} points/ton · BAR 10</span>}
       </h2>
       <table className="armor-table">
-        <thead><tr><th>Location</th><th>Armor</th><th /></tr></thead>
+        <thead><tr><th>Location</th><th className="c">Armor</th><th className="num">Max</th></tr></thead>
         <tbody>
           {summary.armorLocations.map((l: SVArmorLocation) => (
             <tr key={l}>
               <td>{SV_LOCATION_NAMES[l]}</td>
-              <td>
+              <td className="c">
                 <NumberField label={`${SV_LOCATION_NAMES[l]} armor`} value={design.armor[l] ?? 0} min={0} width="3.5rem"
                   onChange={(n) => update((d) => ({ ...d, armor: { ...d.armor, [l]: Math.max(0, Math.floor(n)) } }))} />
               </td>
-              <td className="muted small">{l === 'RO' ? 'max 2' : ''}</td>
+              <td className="num muted">{l === 'RO' ? 2 : ''}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <td>Total</td>
-            <td className={`num ${summary.armorTotal > summary.armorMax ? 'bad' : ''}`}>{summary.armorTotal}</td>
-            <td className="num muted">of {summary.armorMax}</td>
+            <td>Total <span className="muted small">({summary.armorTotal} armor pts)</span></td>
+            <td className={`c ${summary.armorTotal > summary.armorMax ? 'bad' : ''}`}>{summary.armorTotal}</td>
+            <td className="num muted">{summary.armorMax}</td>
           </tr>
         </tfoot>
       </table>
@@ -448,6 +450,7 @@ function SupportSummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted">Armor</span> {summary.armorTotal}/{summary.armorMax} (BAR {design.bar})</div>
       </div>
       <ValueCard bv={bv} cost={cost} />
+      <DamageChart compute={() => supportDamage(design)} heatBudget={null} counts="Front (or nose and wing), turret and pintle-mounted weapons." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0 ? <span className="ok small">✓ legal design</span> : <span className="bad small">{errors.length} error{errors.length > 1 ? 's' : ''}</span>}

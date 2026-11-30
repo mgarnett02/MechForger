@@ -12,6 +12,8 @@ import {
 } from '../rules/infantry';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { infantryDamage } from '../rules/damage';
 
 interface Props {
   design: InfantryDesign;
@@ -276,6 +278,7 @@ function InfantrySummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted">Kit cost</span> {design.armorKit ? mmNum(getMM(design.armorKit)?.cost).toLocaleString('en-US') : '—'}</div>
       </div>
       <ValueCard bv={bv} cost={cost} />
+      <DamageChart compute={() => infantryDamage(design)} heatBudget={null} counts="The platoon's damage (troopers × damage per trooper) at its primary weapon's range — short up to the weapon's range, medium to twice and long to three times it — plus any field guns." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0 ? <span className="ok small">✓ legal design</span> : <span className="bad small">{errors.length} error{errors.length > 1 ? 's' : ''}</span>}

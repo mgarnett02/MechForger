@@ -19,6 +19,8 @@ import { AERO_AV } from '../rules/aeroAV';
 import { fighterBV, fighterCost } from '../rules/battleValue';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { fighterDamage } from '../rules/damage';
 
 interface Props {
   design: FighterDesign;
@@ -174,9 +176,9 @@ function FighterChassisPanel({ design, summary, update }: Props) {
             <option value="single">Single</option>
             <option value="double" disabled={!ok(HEAT_SINK_OPTIONS.double)} title={why(HEAT_SINK_OPTIONS.double)}>Double</option>
           </select>
-          <span className="muted">
-            {' '}{summary.weights.heatSinks} t · {conventional ? `${hs.required} needed by energy weapons` : `dissipates ${hs.dissipation}`} · {hs.free} free
-          </span>
+          <div className="small muted">
+            {summary.weights.heatSinks} t · {conventional ? `${hs.required} needed by energy weapons` : `dissipates ${hs.dissipation}`} · {hs.free} free
+          </div>
         </div>
 
         <label>Fuel</label>
@@ -226,24 +228,26 @@ function FighterArmorPanel({ design, summary, update }: Props) {
         <span className="muted small">{Number.isInteger(ppt) ? ppt : ppt.toFixed(2)} pts/ton</span>
       </h2>
       <table className="armor-table">
-        <thead><tr><th>Arc</th><th>Armor</th><th>Threshold</th></tr></thead>
+        <thead><tr><th>Arc</th><th className="c">Armor</th><th className="c">Threshold</th><th className="num">Max</th></tr></thead>
         <tbody>
           {FIGHTER_ARCS.map((l) => (
             <tr key={l}>
               <td>{FIGHTER_LOCATION_NAMES[l]}</td>
-              <td>
+              <td className="c">
                 <NumberField label={`${FIGHTER_LOCATION_NAMES[l]} armor`} value={design.armor[l]} min={0} width="3.5rem"
                   onChange={(n) => update((d) => ({ ...d, armor: { ...d.armor, [l]: Math.max(0, Math.floor(n)) } }))} />
               </td>
-              <td className="num muted">{armorThreshold(design.armor[l])}</td>
+              <td className="c muted">{armorThreshold(design.armor[l])}</td>
+              <td />
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <td>Total</td>
-            <td className={`num ${summary.armorTotal > summary.armorMax ? 'bad' : ''}`}>{summary.armorTotal}</td>
-            <td className="num muted">of {summary.armorMax}</td>
+            <td>Total <span className="muted small">({summary.armorTotal} armor pts)</span></td>
+            <td className={`c ${summary.armorTotal > summary.armorMax ? 'bad' : ''}`}>{summary.armorTotal}</td>
+            <td />
+            <td className="num muted">{summary.armorMax}</td>
           </tr>
         </tfoot>
       </table>
@@ -412,6 +416,8 @@ function FighterSummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted">Armor</span> {summary.armorTotal}/{summary.armorMax}</div>
       </div>
       <ValueCard bv={bv} cost={cost} />
+      <DamageChart aero compute={(neutral) => fighterDamage(design, design.fighterType === 'conventional' ? null : summary.heatSinks.dissipation, neutral)}
+        heatBudget={design.fighterType === 'conventional' ? null : summary.heatSinks.dissipation} counts="Nose and forward-firing wing weapons." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0

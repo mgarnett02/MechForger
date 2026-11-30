@@ -1,9 +1,21 @@
 import type { MechDesign } from './types';
 import type { Equipment } from './equipment';
 import { equipmentName, getEquipment, isDirectFire } from './equipment';
+import { AERO_AV } from './aeroAV';
+import type { MMItem } from './mmEquipment';
+import { getMM, mmName } from './mmEquipment';
+import type { VehicleDesign } from './vehicle';
+import type { SupportVehicleDesign } from './support';
+import type { StationaryDesign } from './stationary';
+import type { FighterDesign } from './fighter';
+import type { VesselDesign } from './vessel';
+import type { ProtoMechDesign } from './protomech';
+import type { BattleArmorDesign } from './battlearmor';
+import type { InfantryDesign } from './infantry';
+import { computeInfantry } from './infantry';
 
 /**
- * Probable damage of a 'Mech's forward-firing weapons at every range, for the damage chart.
+ * Probable damage of a unit's weapons bearing on a target ahead, at every range, for the damage chart.
  *
  * Assumptions (Total Warfare): gunnery 4, no movement or terrain modifiers; range modifiers +0 / +2 / +4 at
  * short / medium / long (extreme range not used); +1 per hex inside a weapon's minimum range; pulse lasers −2
@@ -69,29 +81,37 @@ export function averageClusterHits(size: number): number {
   return col.reduce((a, h, i) => a + h * ROLL_WAYS[i], 0) / 36;
 }
 
-export type Bracket = 'short' | 'medium' | 'long';
-const BRACKET_MOD: Record<Bracket, number> = { short: 0, medium: 2, long: 4 };
+
+/** Range brackets; extreme is used only by aerospace units. */
+export type Bracket = 'short' | 'medium' | 'long' | 'extreme';
+const BRACKET_MOD: Record<Bracket, number> = { short: 0, medium: 2, long: 4, extreme: 6 };
+
+interface Range { min: number; short: number; medium: number; long: number; extreme?: number }
 
 /** How a weapon delivers damage when it hits. */
 interface Profile {
-  /** Damage per hit at each range bracket (most weapons: the same at every range). */
-  damage: Record<Bracket, number>;
+  /** Damage per hit at each range bracket; a bracket without damage is out of reach. */
+  damage: Partial<Record<Bracket, number>>;
   /** Missiles / shots per attack, 1 for a single hit; damage is per missile / shot. */
   cluster: number;
   /** Every missile hits (Streak launchers). */
   allHit?: boolean;
-  range: { min: number; short: number; medium: number; long: number };
+  range: Range;
   heat: number;
 }
 
-const same = (n: number): Record<Bracket, number> => ({ short: n, medium: n, long: n });
+/** A weapon the chart counts: its firing modes and its fixed to-hit modifier (pulse, targeting computer). */
+export interface WeaponSource { uid: string; name: string; profiles: Profile[]; toHit: number }
+
+const same = (n: number): Record<Bracket, number> => ({ short: n, medium: n, long: n, extreme: 0 });
 const lastNumber = (s: string) => Number(/(\d+)(?!.*\d)/.exec(s)?.[1] ?? 1);
 
 /** Firing modes of a weapon (an MML has two); none for weapons the chart leaves out. */
 export function damageProfiles(eq: Equipment): Profile[] {
   const dmg = eq.damage ?? '';
   const range = eq.range;
-  if (!eq.isWeapon || eq.melee || !range || !range.long || eq.artillery) return [];
+  // Weapons without a long range (heavy machine guns) still count at short and medium range.
+  if (!eq.isWeapon || eq.melee || !range || !(range.long || range.medium || range.short) || eq.artillery) return [];
   const base = { range, heat: eq.heat };
   let m: RegExpExecArray | null;
   if ((m = /^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(dmg))) {
@@ -123,10 +143,61 @@ export function damageProfiles(eq: Equipment): Profile[] {
   return [];
 }
 
-function bracketAt(r: Profile['range'], hex: number): Bracket | null {
+/** A catalog weapon as a source: pulse lasers −2, a targeting computer −1 for direct-fire weapons. */
+function equipmentSource(uid: string, name: string, eq: Equipment, tc: boolean): WeaponSource {
+  return { uid, name, profiles: damageProfiles(eq), toHit: (/pulse/.test(eq.id) ? -2 : 0) + (tc && isDirectFire(eq) ? -1 : 0) };
+}
+
+/** Aerospace ranges (space hexes): short 1–6, medium 7–12, long 13–20, extreme 21–25. */
+const AERO_RANGE: Range = { min: 0, short: 6, medium: 12, long: 20, extreme: 25 };
+
+/** A weapon fired by an aerospace unit: its attack value per bracket (already the average for cluster weapons). */
+function aeroSource(uid: string, name: string, eq: Equipment): WeaponSource {
+  const av = AERO_AV[eq.id];
+  const profiles: Profile[] = av && av.some((v) => v > 0)
+    ? [{ damage: { short: av[0], medium: av[1], long: av[2], extreme: av[3] }, cluster: 1, range: AERO_RANGE, heat: eq.heat }]
+    : [];
+  return { uid, name, profiles, toHit: /pulse/.test(eq.id) ? -2 : 0 };
+}
+
+/** Battle armor and ProtoMech weapons (MegaMek's definitions). `troopers` fire together (battle armor squads). */
+function mmSource(uid: string, e: MMItem, troopers = 1): WeaponSource {
+  const r = e.range;
+  if (!r || !(r[3] || r[2] || r[1]) || e.flags.includes('F_NARC') || e.flags.includes('F_TAG')) return { uid, name: mmName(e), profiles: [], toHit: 0 };
+  const range: Range = { min: r[0], short: r[1], medium: r[2], long: r[3] };
+  const heat = e.heat ?? 0;
+  let perHit = 0;
+  let pieces = 1;
+  let allHit = false;
+  if (typeof e.damage === 'number') perHit = e.damage;
+  else if (e.damage === 'by_cluster_table' && e.rackSize) {
+    // Missiles: SRMs two points each, others one; Streaks hit with every missile.
+    perHit = /srm|streak/i.test(e.name) ? 2 : 1;
+    pieces = e.rackSize;
+    allHit = /streak/i.test(e.name);
+  }
+  if (!perHit) return { uid, name: mmName(e), profiles: [], toHit: 0 };
+  // A squad rolls on the Cluster Hits Table for its troopers (and their missiles); Streaks still hit fully per trooper.
+  const profile: Profile = allHit
+    ? { damage: same(perHit * pieces), cluster: troopers, range, heat }
+    : { damage: same(perHit), cluster: troopers * pieces, range, heat };
+  return { uid, name: mmName(e), profiles: [profile], toHit: /pulse/i.test(e.name) ? -2 : 0 };
+}
+
+/** The furthest hex a firing mode reaches: the end of its last bracket that does damage. */
+function reach(p: Profile): number {
+  const r = p.range;
+  if (r.extreme && (p.damage.extreme ?? 0) > 0) return r.extreme;
+  if (r.long && (p.damage.long ?? 0) > 0) return r.long;
+  if (r.medium && (p.damage.medium ?? 0) > 0) return r.medium;
+  return (p.damage.short ?? 0) > 0 ? r.short : 0;
+}
+
+function bracketAt(r: Range, hex: number): Bracket | null {
   if (hex <= r.short) return 'short';
   if (hex <= r.medium) return 'medium';
-  if (hex <= r.long) return 'long';
+  if (r.long && hex <= r.long) return 'long';
+  if (r.extreme && hex <= r.extreme) return 'extreme';
   return null;
 }
 
@@ -153,10 +224,11 @@ export interface RangePoint {
 
 export interface DamageProfile {
   points: RangePoint[];
-  /** Weapons the chart counts, and those it leaves out (no direct damage, rear-facing or unallocated). */
+  /** Weapons the chart counts, and those it leaves out (no direct damage, facing away or unallocated). */
   counted: number;
   omitted: string[];
-  heatBudget: number;
+  /** Heat the unit can dissipate per turn; null for units that do not track heat. */
+  heatBudget: number | null;
 }
 
 /** The best expected damage within the heat budget (0/1 knapsack over whole heat points). */
@@ -176,21 +248,13 @@ function bestWithinHeat(shots: WeaponShot[], budget: number): WeaponShot[] {
 }
 
 /**
- * Expected and ideal damage at every hex from 1 to the longest weapon's long range. With `heatNeutral`, each
- * range fires only the weapons the heat sinks can dissipate (`heatBudget` per turn), picked for the most damage.
+ * Expected and ideal damage of the given weapons at every hex from 1 to the longest reach. With `heatNeutral`
+ * (and a heat budget), each range fires only the weapons the heat sinks can dissipate, picked for the most damage.
  */
-export function damageByRange(d: MechDesign, heatBudget: number, heatNeutral: boolean): DamageProfile {
-  const tc = d.equipment.some((e) => e.location && getEquipment(e.equipmentId)?.variableWeight === 'targetingComputer');
-  const weapons: { uid: string; name: string; eq: Equipment; profiles: Profile[] }[] = [];
-  const omitted: string[] = [];
-  for (const item of d.equipment) {
-    const eq = getEquipment(item.equipmentId);
-    if (!eq?.isWeapon || eq.melee) continue;
-    const profiles = damageProfiles(eq);
-    if (!item.location || item.rear || !profiles.length) omitted.push(equipmentName(eq, d));
-    else weapons.push({ uid: item.uid, name: equipmentName(eq, d), eq, profiles });
-  }
-  const maxRange = Math.max(0, ...weapons.flatMap((w) => w.profiles.map((p) => p.range.long)));
+export function rangeDamage(sources: WeaponSource[], omitted: string[], heatBudget: number | null, heatNeutral: boolean): DamageProfile {
+  const weapons = sources.filter((w) => w.profiles.length);
+  omitted.push(...sources.filter((w) => !w.profiles.length).map((w) => w.name));
+  const maxRange = Math.max(0, ...weapons.flatMap((w) => w.profiles.map(reach)));
   const points: RangePoint[] = [];
   for (let hex = 1; hex <= maxRange; hex++) {
     const shots: WeaponShot[] = [];
@@ -198,18 +262,17 @@ export function damageByRange(d: MechDesign, heatBudget: number, heatNeutral: bo
       let pick: WeaponShot | null = null;
       for (const p of w.profiles) {
         const bracket = bracketAt(p.range, hex);
-        if (!bracket) continue;
-        const mod = BRACKET_MOD[bracket] + Math.max(0, p.range.min - hex + 1)
-          + (/pulse/.test(w.eq.id) ? -2 : 0) + (tc && isDirectFire(w.eq) ? -1 : 0);
+        const perHit = bracket ? p.damage[bracket] ?? 0 : 0;
+        if (!bracket || perHit <= 0) continue;
+        const mod = BRACKET_MOD[bracket] + Math.max(0, p.range.min - hex + 1) + w.toHit;
         const chance = hitChance(BASE_TO_HIT + mod);
-        const perHit = p.damage[bracket];
         const hits = p.cluster > 1 && !p.allHit ? averageClusterHits(p.cluster) : p.cluster;
         const shot = { uid: w.uid, name: w.name, expected: chance * hits * perHit, ideal: p.cluster * perHit, heat: p.heat, bracket };
         if (!pick || shot.expected > pick.expected) pick = shot;
       }
       if (pick) shots.push(pick);
     }
-    const fired = heatNeutral ? bestWithinHeat(shots, heatBudget) : shots;
+    const fired = heatNeutral && heatBudget !== null ? bestWithinHeat(shots, heatBudget) : shots;
     const sum = (k: 'expected' | 'ideal' | 'heat') => fired.reduce((a, s) => a + s[k], 0);
     points.push({
       hex, expected: sum('expected'), ideal: sum('ideal'), heat: sum('heat'),
@@ -217,4 +280,108 @@ export function damageByRange(d: MechDesign, heatBudget: number, heatNeutral: bo
     });
   }
   return { points, counted: weapons.length, omitted, heatBudget };
+}
+
+/** Catalog weapons of a unit: those mounted where `forward` says they bear on a target ahead. */
+function catalogSources<T extends { uid: string; equipmentId: string }>(
+  items: T[], forward: (item: T) => boolean, d: { mixedTech?: boolean }, aero = false,
+): { sources: WeaponSource[]; omitted: string[] } {
+  const tc = !aero && items.some((e) => getEquipment(e.equipmentId)?.variableWeight === 'targetingComputer' && forward(e));
+  const sources: WeaponSource[] = [];
+  const omitted: string[] = [];
+  for (const item of items) {
+    const eq = getEquipment(item.equipmentId);
+    if (!eq?.isWeapon || eq.melee) continue;
+    const name = equipmentName(eq, d as { mixedTech: boolean });
+    if (!forward(item)) omitted.push(name);
+    else sources.push(aero ? aeroSource(item.uid, name, eq) : equipmentSource(item.uid, name, eq, tc));
+  }
+  return { sources, omitted };
+}
+
+/** BattleMechs: forward-firing weapons (rear-facing and unallocated ones are left out). */
+export function damageByRange(d: MechDesign, heatBudget: number, heatNeutral: boolean): DamageProfile {
+  const { sources, omitted } = catalogSources(d.equipment, (e) => !!e.location && !e.rear, d);
+  return rangeDamage(sources, omitted, heatBudget, heatNeutral);
+}
+
+/** Combat vehicles: the front, turrets and sponson turrets. */
+export function vehicleDamage(d: VehicleDesign): DamageProfile {
+  const { sources, omitted } = catalogSources(d.equipment, (e) => e.location === 'FR' || e.location === 'TU' || e.location === 'TU2' || !!e.sponson, d);
+  return rangeDamage(sources, omitted, null, false);
+}
+
+/** Support vehicles: the front (or nose and wings), the turret and pintle mounts. */
+export function supportDamage(d: SupportVehicleDesign): DamageProfile {
+  const fwd = ['FR', 'TU', 'NO', 'LW', 'RW'];
+  const { sources, omitted } = catalogSources(d.equipment, (e) => (!!e.location && fwd.includes(e.location)) || !!e.pintle, d);
+  return rangeDamage(sources, omitted, null, false);
+}
+
+/** Gun emplacements and handheld weapons: every weapon. */
+export function stationaryDamage(d: StationaryDesign): DamageProfile {
+  const { sources, omitted } = catalogSources(d.equipment, () => true, d);
+  return rangeDamage(sources, omitted, null, false);
+}
+
+/** Aerospace and conventional fighters: nose and forward-firing wing weapons, by attack value. */
+export function fighterDamage(d: FighterDesign, heatBudget: number | null, heatNeutral: boolean): DamageProfile {
+  const { sources, omitted } = catalogSources(d.equipment, (e) => (e.location === 'NOS' || e.location === 'LWG' || e.location === 'RWG') && !e.rear, d, true);
+  return rangeDamage(sources, omitted, heatBudget, heatNeutral);
+}
+
+/** Small craft, DropShips and large craft: the nose and forward side arcs, by attack value (standard scale). */
+export function vesselDamage(d: VesselDesign, heatBudget: number, heatNeutral: boolean): DamageProfile {
+  const fwd = ['NOS', 'LS', 'RS', 'FLS', 'FRS'];
+  const { sources, omitted } = catalogSources(d.equipment, (e) => !!e.location && fwd.includes(e.location) && !e.rear, d, true);
+  return rangeDamage(sources, omitted, heatBudget, heatNeutral);
+}
+
+/** ProtoMechs: every forward-firing weapon. */
+export function protoMechDamage(d: ProtoMechDesign): DamageProfile {
+  const sources: WeaponSource[] = [];
+  const omitted: string[] = [];
+  for (const item of d.equipment) {
+    const e = getMM(item.equipmentId);
+    if (!e || (e.kind !== 'protoWeapon' && e.kind !== 'baWeapon')) continue;
+    if (!item.location || item.rear) omitted.push(mmName(e));
+    else sources.push(mmSource(item.uid, e));
+  }
+  return rangeDamage(sources, omitted, null, false);
+}
+
+/** Battle armor: each weapon fired by every trooper carrying it, the squad rolling on the Cluster Hits Table. */
+export function battleArmorDamage(d: BattleArmorDesign): DamageProfile {
+  const sources: WeaponSource[] = [];
+  const omitted: string[] = [];
+  for (const item of d.equipment) {
+    const e = getMM(item.equipmentId);
+    if (!e || (e.kind !== 'baWeapon' && e.kind !== 'infantryWeapon')) continue;
+    if (!item.mount && !item.apm) omitted.push(mmName(e));
+    else sources.push(mmSource(item.uid, e, item.trooper ? 1 : Math.max(1, d.squadSize)));
+  }
+  return rangeDamage(sources, omitted, null, false);
+}
+
+/**
+ * Conventional infantry: the platoon's damage (troopers × damage per trooper) at its primary weapon's range
+ * (short up to the weapon's range, medium to twice, long to three times), plus any field guns.
+ */
+export function infantryDamage(d: InfantryDesign): DamageProfile {
+  const s = computeInfantry(d);
+  const primary = getMM(d.primary);
+  const r = primary?.infantryRange ?? 0;
+  const sources: WeaponSource[] = [];
+  const platoon = Math.round(s.damagePerTrooper * s.troopers);
+  if (r > 0 && platoon > 0) {
+    sources.push({
+      uid: 'platoon', name: `Platoon (${s.troopers} troopers)`, toHit: 0,
+      profiles: [{ damage: same(platoon), cluster: 1, range: { min: 0, short: r, medium: 2 * r, long: 3 * r }, heat: 0 }],
+    });
+  }
+  for (const g of d.fieldGuns) {
+    const eq = getEquipment(g.equipmentId);
+    if (eq) sources.push(equipmentSource(g.uid, `${eq.name} (field gun)`, eq, false));
+  }
+  return rangeDamage(sources, [], null, false);
 }

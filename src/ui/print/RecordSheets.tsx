@@ -138,20 +138,76 @@ function Inventory({ rows, equipment, showHeat }: { rows: WeaponRow[]; equipment
   );
 }
 
-/** Ammo bins: tick boxes for small bins, a write-in counter for large ones. */
-function AmmoTrack({ rows }: { rows: AmmoRow[] }) {
+/** Shots up to which vehicle sheets print a dot per shot (machine gun bins: 100 per half ton, 200 per ton). */
+const AMMO_DOTS_MAX = 200;
+
+/**
+ * Ammo bins: tick boxes for small bins, a write-in counter for large ones. With `dots` (vehicle sheets), every
+ * bin up to 200 shots gets a small dot per shot, in groups of ten.
+ */
+function AmmoTrack({ rows, dots }: { rows: AmmoRow[]; dots?: boolean }) {
   if (!rows.length) return <p className="rs-empty">No ammunition carried.</p>;
   return (
-    <ul className={`rs-ammo ${rows.length > 8 ? 'two-columns' : ''}`}>
+    <ul className={`rs-ammo ${rows.length > 8 && !dots ? 'two-columns' : ''}`}>
       {rows.map((r, i) => (
         <li key={i}>
           <span className="rs-ammo-name">{r.name} <span className="rs-muted">[{r.location}]</span></span>
-          {r.shots <= 40
-            ? <span className="pips structure">{Array.from({ length: r.shots }, (_, j) => <span key={j} />)}</span>
-            : <span className="rs-write-in">Shots: ______ / {r.shots}</span>}
+          {dots && r.shots <= AMMO_DOTS_MAX
+            ? <span className="pips ammo-dots" aria-label={`${r.shots} shots`}>{Array.from({ length: r.shots }, (_, j) => <span key={j} />)}</span>
+            : r.shots <= 40
+              ? <span className="pips structure">{Array.from({ length: r.shots }, (_, j) => <span key={j} />)}</span>
+              : <span className="rs-write-in">Shots: ______ / {r.shots}</span>}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Ground Combat Vehicle Critical Hits Table (Total Warfare), by the location hit. */
+const VEHICLE_CRITS: [string, string, string, string, string][] = [
+  ['2–5', 'No Critical Hit', 'No Critical Hit', 'No Critical Hit', 'No Critical Hit'],
+  ['6', 'Driver Hit', 'Cargo/Infantry Hit', 'Weapon Malfunction', 'Stabilizer'],
+  ['7', 'Weapon Malfunction', 'Weapon Malfunction', 'Cargo/Infantry Hit', 'Turret Jam'],
+  ['8', 'Stabilizer', 'Crew Stunned', 'Stabilizer', 'Weapon Malfunction'],
+  ['9', 'Sensors', 'Stabilizer', 'Weapon Destroyed', 'Turret Locks'],
+  ['10', 'Commander Hit', 'Weapon Destroyed', 'Engine Hit', 'Weapon Destroyed'],
+  ['11', 'Weapon Destroyed', 'Engine Hit', 'Ammunition**', 'Ammunition**'],
+  ['12', 'Crew Killed', 'Fuel Tank*', 'Fuel Tank*', 'Turret Blown Off'],
+];
+
+function VehicleCritTable() {
+  return (
+    <>
+      <table className="rs-table rs-small-table">
+        <thead><tr><th>2D6</th><th>Front</th><th>Side</th><th>Rear</th><th>Turret</th></tr></thead>
+        <tbody>{VEHICLE_CRITS.map(([roll, ...cells]) => <tr key={roll}><td>{roll}</td>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+      </table>
+      <p className="rs-note">*Engine Hit if the vehicle has no I.C.E. or fuel cell engine. **Weapon Destroyed if it carries no ammunition.</p>
+    </>
+  );
+}
+
+/** Motive System Damage Table (Total Warfare): the roll's modifiers by the vehicle's motive type. */
+const MOTIVE_MODIFIER: Partial<Record<string, number>> = { tracked: 0, naval: 0, submarine: 0, wheeled: 2, hover: 3, hydrofoil: 3, wige: 4 };
+
+function MotiveDamageTable({ motive, label }: { motive: string; label: string }) {
+  const mod = MOTIVE_MODIFIER[motive];
+  return (
+    <>
+      <table className="rs-table rs-small-table">
+        <thead><tr><th>2D6</th><th className="left">Effect</th></tr></thead>
+        <tbody>
+          <tr><td>2–5</td><td className="left">No effect</td></tr>
+          <tr><td>6–7</td><td className="left">Minor damage: +1 to Driving Skill rolls</td></tr>
+          <tr><td>8–9</td><td className="left">Moderate damage: −1 Cruising MP, +2 to Driving Skill rolls</td></tr>
+          <tr><td>10–11</td><td className="left">Heavy damage: half Cruising MP (round up), +3 to Driving Skill rolls</td></tr>
+          <tr><td>12+</td><td className="left">Major damage: no movement for the rest of the game</td></tr>
+        </tbody>
+      </table>
+      <p className="rs-note">
+        Modifiers: hit from the rear +1, from a side +2{mod !== undefined ? `; ${label} +${mod}` : ''}.
+      </p>
+    </>
   );
 }
 
@@ -385,7 +441,7 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
   return (
     <article className="record-sheet vehicle">
       <SheetHeader kind={kind} name={name} />
-      <div className="rs-grid-vehicle">
+      <div className={`rs-grid-vehicle ${isVtol ? '' : 'with-tables'}`}>
         <Panel title="Vehicle Data" className="area-data">
           <div className="rs-fields">
             <Field label="Type" value={name} wide />
@@ -459,8 +515,19 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
         </Panel>
 
         <Panel title="Ammunition" className="area-ammo">
-          <AmmoTrack rows={data.ammo} />
+          <AmmoTrack rows={data.ammo} dots />
         </Panel>
+
+        {!isVtol && (
+          <Panel title="Critical Hits Table" className="area-crittable">
+            <VehicleCritTable />
+          </Panel>
+        )}
+        {!isVtol && (
+          <Panel title="Motive System Damage Table" className="area-motive">
+            <MotiveDamageTable motive={design.motive} label={motive.name.toLowerCase()} />
+          </Panel>
+        )}
 
         <Panel title="Notes" className="area-notes">
           <div className="rs-lines" />

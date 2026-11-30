@@ -22,6 +22,8 @@ import {
 import { NumberField } from './NumberField';
 import { vehicleBV, vehicleCost } from '../rules/battleValue';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { vehicleDamage } from '../rules/damage';
 
 interface Props {
   design: VehicleDesign;
@@ -74,7 +76,7 @@ function VehicleChassisPanel({ design, summary, update }: Props) {
       <div className="form-grid">
         <label>Motive type</label>
         <div>
-          <select aria-label="Motive type" value={design.motive}
+          <select className="fit" aria-label="Motive type" value={design.motive}
             onChange={(e) => update((d) => setVehicleMotive(d, e.target.value as MotiveType))}>
             {MOTIVE_ORDER.map((m) => (
               <option key={m} value={m}>{MOTIVE_TYPES[m].name} (up to {MOTIVE_TYPES[m].maxTonnage} t{MOTIVE_TYPES[m].superheavyMax ? `, superheavy ${MOTIVE_TYPES[m].superheavyMax} t` : ''})</option>
@@ -167,7 +169,7 @@ function VehicleChassisPanel({ design, summary, update }: Props) {
                 <input type="checkbox" checked={!!design.sponsons} onChange={(e) => update((d) => setVehicleSponsons(d, e.target.checked))} />
                 Sponson turrets
               </label>
-              {design.sponsons && <span className="muted"> {summary.weights.sponsons} t (10% of sponson weapons)</span>}
+              {design.sponsons && <span className="muted small">{summary.weights.sponsons} t (10% of sponson weapons)</span>}
             </div>
           )}
         </div>
@@ -223,9 +225,7 @@ function VehicleChassisPanel({ design, summary, update }: Props) {
           <NumberField label="Heat sinks" value={design.heatSinks} min={summary.freeHeatSinks}
             invalid={design.heatSinks < summary.energyHeat || design.heatSinks < summary.freeHeatSinks}
             onChange={(n) => update((d) => ({ ...d, heatSinks: Math.max(0, Math.round(n)) }))} />
-          <span className="muted">
-            {' '}single · {summary.freeHeatSinks} free · energy weapons need {summary.energyHeat}
-          </span>
+          <div className="small muted">single · {summary.freeHeatSinks} free · energy weapons need {summary.energyHeat}</div>
         </div>
       </div>
       <p className="small muted" style={{ marginBottom: 0 }}>{motive.description}</p>
@@ -269,27 +269,28 @@ function VehicleArmorPanel({ design, summary, update }: Props) {
         <span className="muted small">{Number.isInteger(ppt) ? ppt : ppt.toFixed(2)} pts/ton</span>
       </h2>
       <table className="armor-table">
-        <thead><tr><th>Location</th><th>IS</th><th>Armor</th><th /></tr></thead>
+        <thead><tr><th>Location</th><th className="c">IS</th><th className="c">Armor</th><th className="num">Max</th></tr></thead>
         <tbody>
           {summary.armorLocations.map((l: VehicleArmorLocation) => (
             <tr key={l}>
               <td>{l === 'TU' ? turretName(design) : VEHICLE_LOCATION_NAMES[l]}</td>
-              <td className="num muted">{summary.structurePoints}</td>
-              <td>
+              <td className="c muted">{summary.structurePoints}</td>
+              <td className="c">
                 <NumberField label={`${VEHICLE_LOCATION_NAMES[l]} armor`} value={design.armor[l]} min={0}
                   max={l === 'RO' ? VTOL_ROTOR_MAX_ARMOR : undefined} width="3.5rem"
                   invalid={l === 'RO' && design.armor.RO > VTOL_ROTOR_MAX_ARMOR}
                   onChange={(n) => update((d) => ({ ...d, armor: { ...d.armor, [l]: Math.max(0, Math.floor(n)) } }))} />
               </td>
-              <td className="muted small">{l === 'RO' ? `max ${VTOL_ROTOR_MAX_ARMOR}` : ''}</td>
+              <td className="num muted">{l === 'RO' ? VTOL_ROTOR_MAX_ARMOR : ''}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <td>Total</td><td />
-            <td className={`num ${summary.armorTotal > summary.armorMax ? 'bad' : ''}`}>{summary.armorTotal}</td>
-            <td className="num muted">of {summary.armorMax}</td>
+            <td>Total <span className="muted small">({summary.armorTotal} armor pts)</span></td>
+            <td className="c">{summary.structurePoints * summary.armorLocations.length}</td>
+            <td className={`c ${summary.armorTotal > summary.armorMax ? 'bad' : ''}`}>{summary.armorTotal}</td>
+            <td className="num muted">{summary.armorMax}</td>
           </tr>
         </tfoot>
       </table>
@@ -470,6 +471,7 @@ function VehicleSummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted">Armor</span> {summary.armorTotal}/{summary.armorMax}</div>
       </div>
       <ValueCard bv={bv} cost={cost} />
+      <DamageChart compute={() => vehicleDamage(design)} heatBudget={null} counts="Front, turret and sponson turret weapons." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0

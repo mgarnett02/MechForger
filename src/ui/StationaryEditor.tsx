@@ -11,6 +11,8 @@ import {
 } from '../rules/stationary';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { DamageChart } from './DamageChart';
+import { stationaryDamage } from '../rules/damage';
 
 interface Props {
   design: StationaryDesign;
@@ -201,6 +203,7 @@ function StationarySummaryPanel({ design, summary, issues }: Props) {
         <p className="weight-line"><strong>{t(w.total)} t</strong> of weapons and equipment{design.turret ? ' in a turret' : ''}</p>
       )}
       <ValueCard bv={bv} cost={cost} />
+      <DamageChart compute={() => stationaryDamage(design)} heatBudget={null} counts="Every weapon." />
       <h3 id="validation">
         Validation{' '}
         {errors.length === 0 ? <span className="ok small">✓ legal design</span> : <span className="bad small">{errors.length} error{errors.length > 1 ? 's' : ''}</span>}

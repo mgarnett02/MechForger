@@ -6,6 +6,7 @@ import { technicalReadout } from '../rules/readout';
 import { mechBV, mechCost } from '../rules/battleValue';
 import { ValueCard } from './ValueCard';
 import { DamageChart } from './DamageChart';
+import { damageByRange } from '../rules/damage';
 
 interface Props {
   design: MechDesign;
@@ -61,7 +62,8 @@ export function SummaryPanel({ design, summary, issues }: Props) {
         <div><span className="muted small">Armor</span><strong>{summary.armorTotal}/{summary.armorMaxTotal}</strong></div>
       </div>
       <ValueCard bv={mechBV(design)} cost={mechCost(design)} />
-      <DamageChart design={design} summary={summary} />
+      <DamageChart compute={(neutral) => damageByRange(design, summary.heatSinks.dissipation, neutral)} heatBudget={summary.heatSinks.dissipation}
+        counts="Forward-firing weapons (melee weapons aside)." />
 
       <h3 id="validation">
         Validation{' '}
