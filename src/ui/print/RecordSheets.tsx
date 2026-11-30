@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ArmorFacing, Location, MechDesign } from '../../rules/types';
 import { LAM_TYPE_NAMES, TECH_BASE_NAMES, isIndustrial, isPatchwork, isQuad, isTripod, locationName } from '../../rules/types';
 import { computeMech } from '../../rules/construction';
@@ -139,12 +140,12 @@ function Inventory({ rows, equipment, showHeat }: { rows: WeaponRow[]; equipment
   );
 }
 
-/** Shots up to which vehicle sheets print a dot per shot (machine gun bins: 100 per half ton, 200 per ton). */
+/** Shots up to which vehicle sheets print a box per shot (machine gun bins: 100 per half ton, 200 per ton). */
 const AMMO_DOTS_MAX = 200;
 
 /**
  * Ammo bins: tick boxes for small bins, a write-in counter for large ones. With `dots` (vehicle sheets), every
- * bin up to 200 shots gets a small dot per shot, in groups of ten.
+ * bin up to 200 shots gets a small box per shot, in groups of ten.
  */
 function AmmoTrack({ rows, dots }: { rows: AmmoRow[]; dots?: boolean }) {
   if (!rows.length) return <p className="rs-empty">No ammunition carried.</p>;
@@ -154,13 +155,35 @@ function AmmoTrack({ rows, dots }: { rows: AmmoRow[]; dots?: boolean }) {
         <li key={i}>
           <span className="rs-ammo-name">{r.name} <span className="rs-muted">[{r.location}]</span></span>
           {dots && r.shots <= AMMO_DOTS_MAX
-            ? <span className="pips ammo-dots" aria-label={`${r.shots} shots`}>{Array.from({ length: r.shots }, (_, j) => <span key={j} />)}</span>
+            ? <AmmoDots shots={r.shots} />
             : r.shots <= 40
               ? <span className="pips structure">{Array.from({ length: r.shots }, (_, j) => <span key={j} />)}</span>
               : <span className="rs-write-in">Shots: ______ / {r.shots}</span>}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Groups of ten that fit on one line of the ammunition panel. */
+const AMMO_GROUPS_PER_LINE = 6;
+
+/**
+ * A box per shot in groups of ten, laid out in columns: a bin too long for one line is split over balanced lines
+ * (100 shots: two lines of five groups) with its groups stacked in line.
+ */
+function AmmoDots({ shots }: { shots: number }) {
+  const groups = Math.ceil(shots / 10);
+  const lines = Math.ceil(groups / AMMO_GROUPS_PER_LINE);
+  const perLine = Math.ceil(groups / lines);
+  return (
+    <span className="ammo-dots" aria-label={`${shots} shots`} style={{ gridTemplateColumns: `repeat(${perLine}, max-content)` }}>
+      {Array.from({ length: groups }, (_, g) => (
+        <span key={g} className="pips ammo-group">
+          {Array.from({ length: Math.min(10, shots - g * 10) }, (_, j) => <span key={j} />)}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -176,12 +199,24 @@ const VEHICLE_CRITS: [string, string, string, string, string][] = [
   ['12', 'Crew Killed', 'Fuel Tank*', 'Fuel Tank*', 'Turret Blown Off'],
 ];
 
-function VehicleCritTable() {
+/** VTOL Critical Hits Table (Total Warfare): the rotor column replaces the turret. */
+const VTOL_CRITS: [string, string, string, string, string][] = [
+  ['2–5', 'No Critical Hit', 'No Critical Hit', 'No Critical Hit', 'No Critical Hit'],
+  ['6', 'Co-Pilot Hit', 'Weapon Malfunction', 'Weapon Malfunction', 'Rotor Damage'],
+  ['7', 'Weapon Malfunction', 'Cargo/Infantry Hit', 'Cargo/Infantry Hit', 'Rotor Damage'],
+  ['8', 'Stabilizer', 'Stabilizer', 'Stabilizer', 'Rotor Damage'],
+  ['9', 'Sensors', 'Weapon Destroyed', 'Weapon Destroyed', 'Flight Stabilizer Hit'],
+  ['10', 'Pilot Hit', 'Engine Hit', 'Engine Hit', 'Flight Stabilizer Hit'],
+  ['11', 'Weapon Destroyed', 'Ammunition**', 'Ammunition**', 'Rotors Destroyed'],
+  ['12', 'Crew Killed', 'Fuel Tank*', 'Fuel Tank*', 'Rotors Destroyed'],
+];
+
+function VehicleCritTable({ vtol }: { vtol?: boolean }) {
   return (
     <>
       <table className="rs-table rs-small-table">
-        <thead><tr><th>2D6</th><th>Front</th><th>Side</th><th>Rear</th><th>Turret</th></tr></thead>
-        <tbody>{VEHICLE_CRITS.map(([roll, ...cells]) => <tr key={roll}><td>{roll}</td>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+        <thead><tr><th>2D6</th><th>Front</th><th>Side</th><th>Rear</th><th>{vtol ? 'Rotors' : 'Turret'}</th></tr></thead>
+        <tbody>{(vtol ? VTOL_CRITS : VEHICLE_CRITS).map(([roll, ...cells]) => <tr key={roll}><td>{roll}</td>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
       </table>
       <p className="rs-note">*Engine Hit without an I.C.E. or fuel cell engine. **Weapon Destroyed if no ammunition.</p>
     </>
@@ -195,16 +230,87 @@ const VEHICLE_HIT_LOCATIONS: [string, string[]][] = [
   ['Side', ['Side (crit)*', 'Side†', 'Front†', 'Front†', 'Side', 'Side', 'Side (crit)*', 'Rear†', 'Turret', 'Turret', 'Turret (crit)*']],
 ];
 
-function VehicleHitLocationTable() {
+/** VTOL Hit Location Table (Total Warfare): rotor hits in place of turret hits and motive damage. */
+const VTOL_HIT_LOCATIONS: [string, string[]][] = [
+  ['Front', ['Front (crit)*', 'Rotors', 'Rotors', 'Right Side', 'Front', 'Front', 'Front', 'Left Side', 'Rotors', 'Rotors', 'Rotors (crit)*']],
+  ['Rear', ['Rear (crit)*', 'Rotors', 'Rotors', 'Left Side', 'Rear', 'Rear', 'Rear', 'Right Side', 'Rotors', 'Rotors', 'Rotors (crit)*']],
+  ['Side', ['Side (crit)*', 'Rotors', 'Rotors', 'Front', 'Side', 'Side', 'Side (crit)*', 'Rear', 'Rotors', 'Rotors', 'Rotors (crit)*']],
+];
+
+function VehicleHitLocationTable({ vtol }: { vtol?: boolean }) {
   return (
     <>
       <table className="rs-table rs-small-table rs-hitloc-table">
         <thead><tr><th className="left">Attack</th>{[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => <th key={n}>{n}</th>)}</tr></thead>
-        <tbody>{VEHICLE_HIT_LOCATIONS.map(([dir, cells]) => <tr key={dir}><td className="left"><b>{dir}</b></td>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{(vtol ? VTOL_HIT_LOCATIONS : VEHICLE_HIT_LOCATIONS).map(([dir, cells]) => <tr key={dir}><td className="left"><b>{dir}</b></td>{cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
       </table>
       <p className="rs-note">
-        Side: the side attacked. *Roll on the Critical Hits Table. †Roll on the Motive System Damage Table. No turret: hits go to the attacked side.
+        {vtol
+          ? 'Side: the side attacked. *Roll on the Critical Hits Table. Rotor hits strike the rotor armor.'
+          : 'Side: the side attacked. *Roll on the Critical Hits Table. †Roll on the Motive System Damage Table. No turret: hits go to the attacked side.'}
       </p>
+    </>
+  );
+}
+
+/**
+ * Vehicle sheets: whether the rules tables must move to a page of their own because the sheet would not fit on one
+ * page with them. Checked again whenever the paper size changes (not while printing, which uses the screen's choice).
+ */
+function useTablesApart(): [RefObject<HTMLElement>, boolean] {
+  const ref = useRef<HTMLElement>(null);
+  const [apart, setApart] = useState(false);
+  const paperHeight = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => {
+      if (window.matchMedia('print').matches) return;
+      const min = parseFloat(getComputedStyle(el).minHeight) || 0;
+      if (min !== paperHeight.current) {
+        paperHeight.current = min;
+        // A new paper size: try the tables on the sheet again.
+        if (apart) { setApart(false); return; }
+      }
+      if (!apart && min > 0 && el.offsetHeight > min + 1) setApart(true);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [apart]);
+  return [ref, apart];
+}
+
+/** The rules tables on a page of their own, for a vehicle sheet too full to hold them. */
+function VehicleTablesPage({ kind, name, children }: { kind: string; name: string; children: ReactNode }) {
+  return (
+    <article className="record-sheet vehicle">
+      <SheetHeader kind={`${kind} Tables`} name={name} />
+      <div className="rs-tables-page">{children}</div>
+      <Footer />
+    </article>
+  );
+}
+
+/**
+ * The hit location, critical hits and (ground and naval) motive system damage tables for a vehicle sheet, as panels
+ * in a `with-tables` grid. `motive`: the Motive System Damage Table's motive type, or null (VTOLs) for none.
+ */
+function VehicleTablePanels({ vtol, motive, motiveLabel }: { vtol: boolean; motive: string | null; motiveLabel: string }) {
+  return (
+    <>
+      <Panel title="Hit Location Table" className="area-hitloc">
+        <VehicleHitLocationTable vtol={vtol} />
+      </Panel>
+      <Panel title="Critical Hits Table" className="area-crittable">
+        <VehicleCritTable vtol={vtol} />
+      </Panel>
+      {motive !== null && (
+        <Panel title="Motive System Damage Table" className="area-motive">
+          <MotiveDamageTable motive={motive} label={motiveLabel} />
+        </Panel>
+      )}
     </>
   );
 }
@@ -482,10 +588,13 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
   const name = `${design.chassis} ${design.model}`.trim() || 'Unnamed';
   const sides = s.armorLocations.filter((l) => l !== 'RO' && l !== 'TU');
 
+  const [sheetRef, tablesApart] = useTablesApart();
+  const tables = <VehicleTablePanels vtol={isVtol} motive={isVtol ? null : design.motive} motiveLabel={motive.name.toLowerCase()} />;
   return (
-    <article className="record-sheet vehicle">
+    <>
+    <article className="record-sheet vehicle" ref={sheetRef}>
       <SheetHeader kind={kind} name={name} />
-      <div className={`rs-grid-vehicle ${isVtol ? '' : 'with-tables'}`}>
+      <div className={`rs-grid-vehicle ${tablesApart ? '' : 'with-tables'} ${isVtol ? 'no-motive' : ''}`}>
         <Panel title="Vehicle Data" className="area-data">
           <div className="rs-fields aligned">
             <Field label="Type" value={name} wide />
@@ -513,7 +622,7 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
         <Panel title="Armor Diagram" className="area-armor">
           <div className={`rs-vehicle-figure motive-${design.motive} ${design.turret ? 'with-turret' : ''} ${isVtol ? 'vtol' : ''} ${hasSixFacings(design) ? 'large' : ''} ${design.dualTurret ? 'dual' : ''}`}>
             {s.armorLocations.map((l) => (
-              <div key={l} className={`rs-plate vplate-${l.toLowerCase()}`} style={{ gridArea: l.toLowerCase() }}>
+              <div key={l} className={`rs-plate vplate-${l.toLowerCase()} ${design.armor[l] > 60 ? 'denser' : design.armor[l] > 30 ? 'dense' : ''}`} style={{ gridArea: l.toLowerCase() }}>
                 <div className="rs-plate-label">{locName(l)} <b>({design.armor[l]})</b></div>
                 <Pips count={design.armor[l]} kind="armor" />
                 <div className="rs-plate-is">
@@ -562,21 +671,7 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
           <AmmoTrack rows={data.ammo} dots />
         </Panel>
 
-        {!isVtol && (
-          <Panel title="Hit Location Table" className="area-hitloc">
-            <VehicleHitLocationTable />
-          </Panel>
-        )}
-        {!isVtol && (
-          <Panel title="Critical Hits Table" className="area-crittable">
-            <VehicleCritTable />
-          </Panel>
-        )}
-        {!isVtol && (
-          <Panel title="Motive System Damage Table" className="area-motive">
-            <MotiveDamageTable motive={design.motive} label={motive.name.toLowerCase()} />
-          </Panel>
-        )}
+        {!tablesApart && tables}
 
         <Panel title="Notes" className="area-notes">
           <div className="rs-lines" />
@@ -584,12 +679,21 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
       </div>
       <Footer />
     </article>
+    {tablesApart && <VehicleTablesPage kind={kind} name={name}>{tables}</VehicleTablesPage>}
+    </>
   );
 }
 
 // ---------------------------------------------------------------------------
 // Support vehicles
 // ---------------------------------------------------------------------------
+
+/** A support vehicle's motive type for the Motive System Damage Table (hydrofoil and submersible naval chassis apart). */
+function svMotive(d: SupportVehicleDesign): string {
+  if (d.svType === 'naval' && d.chassisMods.includes('hydrofoil')) return 'hydrofoil';
+  if (d.svType === 'naval' && d.chassisMods.includes('submersible')) return 'submarine';
+  return d.svType;
+}
 
 export function SupportRecordSheet({ design }: { design: SupportVehicleDesign }) {
   const s = computeSupport(design);
@@ -626,10 +730,17 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
   const kind = `${info.name} Support Vehicle Record Sheet`;
   const flies = info.aero || design.svType === 'vtol';
   const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000));
+  const [sheetRef, tablesApart] = useTablesApart();
+  const withTables = !info.aero;
+  const tables = (
+    <VehicleTablePanels vtol={design.svType === 'vtol'} motive={design.svType === 'vtol' ? null : svMotive(design)}
+      motiveLabel={svMotive(design) === design.svType ? info.name.toLowerCase() : svMotive(design)} />
+  );
   return (
-    <article className="record-sheet vehicle">
+    <>
+    <article className="record-sheet vehicle" ref={sheetRef}>
       <SheetHeader kind={kind} name={name} />
-      <div className="rs-grid-vehicle">
+      <div className={`rs-grid-vehicle ${withTables && !tablesApart ? 'with-tables' : ''} ${design.svType === 'vtol' ? 'no-motive' : ''}`}>
         <Panel title="Vehicle Data" className="area-data">
           <div className="rs-fields aligned">
             <Field label="Type" value={name} wide />
@@ -702,8 +813,10 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
         </Panel>
 
         <Panel title="Ammunition" className="area-ammo">
-          <AmmoTrack rows={ammo} />
+          <AmmoTrack rows={ammo} dots={!info.aero} />
         </Panel>
+
+        {withTables && !tablesApart && tables}
 
         <Panel title="Notes" className="area-notes">
           <div className="rs-lines" />
@@ -711,6 +824,8 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
       </div>
       <Footer />
     </article>
+    {withTables && tablesApart && <VehicleTablesPage kind={kind} name={name}>{tables}</VehicleTablesPage>}
+    </>
   );
 }
 

@@ -616,6 +616,20 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
     "crittable motive"
     "notes notes";
 }
+/* VTOLs: no motive damage table; the critical hits table takes the full width. */
+.rs-grid-vehicle.with-tables.no-motive {
+  grid-template-areas:
+    "data armor"
+    "crit armor"
+    "ammo armor"
+    "ammo crew"
+    "hitloc hitloc"
+    "crittable crittable"
+    "notes notes";
+}
+/* A vehicle's rules tables on a page of their own (sheets too full to hold them). */
+.rs-tables-page { display: flex; flex-direction: column; gap: 4px; }
+.rs-tables-page .rs-small-table { font-size: 7.5pt; }
 .area-hitloc { grid-area: hitloc; } .area-crittable { grid-area: crittable; } .area-motive { grid-area: motive; }
 .rs-small-table { font-size: 6.3pt; }
 .rs-small-table td, .rs-small-table th { padding: 0 2px; line-height: 1.45; }
@@ -626,12 +640,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-hitloc-table th:first-child { width: 3.2em; }
 .rs-small-table tbody tr:nth-child(even) td { background: #f1f1f1; }
 .rs-small-table td.left, .rs-small-table th.left { text-align: left; }
-.rs-grid-vehicle.with-tables .area-notes .rs-lines { flex: none; height: 0.95in; min-height: 0; }
-/* Vehicle ammunition: a small dot per shot, in groups of ten. */
-.pips.ammo-dots { gap: 1.2px; margin-top: 2px; }
+.rs-grid-vehicle.with-tables .area-notes .rs-lines { flex: none; height: 0.85in; min-height: 0; }
+/* Vehicle ammunition: a small box per shot, in groups of ten lined up in columns. */
+.ammo-dots { display: grid; column-gap: 5px; row-gap: 1.5px; margin-top: 2px; justify-content: start; }
 .rs-ammo:has(.ammo-dots) { gap: 5px; }
-.pips.ammo-dots > span { width: 5px; height: 5px; border-radius: 50%; border-width: 0.8px; }
-.pips.ammo-dots > span:nth-child(10n) { margin-right: 3px; }
+.pips.ammo-group { flex-wrap: nowrap; gap: 1.2px; justify-content: flex-start; }
+.pips.ammo-group > span { width: 5.5px; height: 5.5px; border-width: 0.8px; }
 .rs-vehicle-figure {
   display: grid; gap: 4px; grid-template-columns: 1fr 1.15fr 1fr;
   grid-template-areas: "fr fr fr" "ls body rs" "rr rr rr";
@@ -660,6 +674,15 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .vplate-rr { border-radius: 6px 6px 16px 16px; }
 .vplate-tu { border-radius: 50%; padding: 10px 6px; align-self: center; }
 .vplate-ro { border-radius: 50%; padding: 8px 4px; }
+/* Heavily armored locations: smaller dots, so they pack into the plate. */
+.rs-vehicle-figure .rs-plate.dense .pips.armor { gap: 2px; }
+.rs-vehicle-figure .rs-plate.dense .pips.armor > span { width: 9px; height: 9px; border-width: 1.2px; }
+.rs-vehicle-figure .rs-plate.denser .pips.armor { gap: 1.5px; }
+.rs-vehicle-figure .rs-plate.denser .pips.armor > span { width: 7px; height: 7px; border-width: 1px; }
+/* Curved plates: keep the dots inside the curve. The turret fills its cell so its oval is as large as it can be. */
+.vplate-fr .pips.armor { padding: 0 16px; }
+.motive-naval .vplate-fr .pips.armor, .motive-hydrofoil .vplate-fr .pips.armor, .motive-submarine .vplate-fr .pips.armor { padding: 0 12%; }
+.record-sheet.vehicle .vplate-tu, .record-sheet.vehicle .vplate-tu2 { align-self: stretch; padding: 8px 15%; }
 .rs-plate-is { display: flex; align-items: center; gap: 3px; justify-content: center; font-size: 6pt; border-top: 1px dotted #999; padding-top: 2px; }
 .rs-plate-is .pips > span { width: 8px !important; height: 8px !important; border-width: 1px !important; }
 .rs-vehicle-body {
