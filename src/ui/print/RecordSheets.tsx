@@ -539,6 +539,55 @@ function MechFigure({ design, values, kind, rear }: {
   );
 }
 
+/** BattleMech Hit Location Table (Total Warfare), 2D6: [left side, front / rear, right side]; * = critical chance. */
+const MECH_HIT_LOCATIONS: [number, Location, Location, Location, boolean][] = [
+  [2, 'LT', 'CT', 'RT', true], [3, 'LL', 'RA', 'RL', false], [4, 'LA', 'RA', 'RA', false], [5, 'LA', 'RL', 'RA', false],
+  [6, 'LL', 'RT', 'RL', false], [7, 'LT', 'CT', 'RT', false], [8, 'CT', 'LT', 'CT', false], [9, 'RT', 'LL', 'LT', false],
+  [10, 'RA', 'LA', 'LA', false], [11, 'RL', 'LA', 'LL', false], [12, 'HD', 'HD', 'HD', false],
+];
+/** Punch Location Table (Total Warfare), 1D6. */
+const PUNCH_LOCATIONS: [string, Location, Location, Location][] = [
+  ['1', 'LT', 'LA', 'RT'], ['2', 'LT', 'LT', 'RT'], ['3', 'CT', 'CT', 'CT'], ['4', 'LA', 'RT', 'RA'], ['5', 'LA', 'RA', 'RA'], ['6', 'HD', 'HD', 'HD'],
+];
+/** Kick Location Table (Total Warfare), 1D6. */
+const KICK_LOCATIONS: [string, Location, Location, Location][] = [['1–3', 'LL', 'RL', 'RL'], ['4–6', 'LL', 'LL', 'RL']];
+
+/** The hit location, punch and kick tables, side by side (location names as the sheet shows them, e.g. quad legs). */
+/** Quad legs, shortened to fit the hit tables' columns. */
+const QUAD_SHORT: Partial<Record<Location, string>> = { LA: 'Front L. Leg', RA: 'Front R. Leg', LL: 'Rear L. Leg', RL: 'Rear R. Leg' };
+
+function MechHitTables({ design }: { design: MechDesign }) {
+  const name = (l: Location) => (isQuad(design) && QUAD_SHORT[l]) || locationName(design, l);
+  const head = (roll: string) => <thead><tr><th>{roll}</th><th>Left Side</th><th>Front / Rear</th><th>Right Side</th></tr></thead>;
+  return (
+    <div className="rs-mech-hit-tables">
+      <div>
+        <div className="rs-subtitle">Hit Location <span>(* critical chance)</span></div>
+        <table className="rs-table rs-mech-hit-table">
+          {head('2D6')}
+          <tbody>
+            {MECH_HIT_LOCATIONS.map(([roll, l, f, r, crit]) => (
+              <tr key={roll}><td>{roll}{crit ? '*' : ''}</td>{[l, f, r].map((x, i) => <td key={i}>{name(x)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div className="rs-subtitle">Punch Location</div>
+        <table className="rs-table rs-mech-hit-table">
+          {head('1D6')}
+          <tbody>{PUNCH_LOCATIONS.map(([roll, ...ls]) => <tr key={roll}><td>{roll}</td>{ls.map((x, i) => <td key={i}>{name(x)}</td>)}</tr>)}</tbody>
+        </table>
+        <div className="rs-subtitle" style={{ marginTop: 5 }}>Kick Location</div>
+        <table className="rs-table rs-mech-hit-table">
+          {head('1D6')}
+          <tbody>{KICK_LOCATIONS.map(([roll, ...ls]) => <tr key={roll}><td>{roll}</td>{ls.map((x, i) => <td key={i}>{name(x)}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 const CRIT_ORDER: Location[][] = [['LA', 'HD', 'RA'], ['LT', 'CT', 'RT'], ['LL', '' as Location, 'RL']];
 /** Tripods: the center leg takes the middle of the bottom row; the damage boxes move under the head. */
 const TRIPOD_CRIT_ORDER: Location[][] = [['LA', 'HD', 'RA'], ['LT', 'CT', 'RT'], ['LL', 'CL', 'RL']];
@@ -553,6 +602,8 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
   const structure = s.structure ?? { HD: 0, CT: 0, LT: 0, RT: 0, LA: 0, RA: 0, LL: 0, RL: 0, CL: 0 };
 
   const critOrder = isTripod(design) ? TRIPOD_CRIT_ORDER : CRIT_ORDER;
+  const [sheetRef, tablesApart] = useTablesApart();
+  const kind = design.lam ? "Land-Air 'Mech Record Sheet" : isIndustrial(design) ? 'IndustrialMech Record Sheet' : 'BattleMech Record Sheet';
   const damageBoxes = (
     <div className="rs-crit-damage">
       <div><span>Engine Hits</span><Circles n={3} /></div>
@@ -598,9 +649,10 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
   };
 
   return (
-    <article className="record-sheet mech">
-      <SheetHeader kind={design.lam ? "Land-Air 'Mech Record Sheet" : isIndustrial(design) ? 'IndustrialMech Record Sheet' : 'BattleMech Record Sheet'} name={config ? `${name} (${config})` : name} />
-      <div className="rs-grid-mech">
+    <>
+    <article className="record-sheet mech" ref={sheetRef}>
+      <SheetHeader kind={kind} name={config ? `${name} (${config})` : name} />
+      <div className={`rs-grid-mech ${tablesApart ? 'tables-apart' : ''}`}>
         <Panel title="'Mech Data" className="area-data">
           <div className="rs-fields aligned">
             <Field label="Type" value={config ? `${name} ${config}` : name} wide />
@@ -657,6 +709,12 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
           <MechFigure design={design} values={structure} kind="structure" />
         </Panel>
 
+        {!tablesApart && (
+          <Panel title="Hit Location Tables" className="area-hitloc-mech">
+            <MechHitTables design={design} />
+          </Panel>
+        )}
+
         <Panel title="Critical Hit Table" className="area-crits">
           {/* Rows share the panel's spare height by their slot groups (flex grow), so the lines spread out evenly. */}
           <div className="rs-crit-grid">
@@ -697,6 +755,16 @@ export function MechRecordSheet({ design }: { design: MechDesign }) {
       </div>
       <Footer />
     </article>
+    {tablesApart && (
+      <article className="record-sheet mech">
+        <SheetHeader kind={`${kind} Tables`} name={config ? `${name} (${config})` : name} />
+        <div className="rs-tables-page">
+          <Panel title="Hit Location Tables"><MechHitTables design={design} /></Panel>
+        </div>
+        <Footer />
+      </article>
+    )}
+    </>
   );
 }
 

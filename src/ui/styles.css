@@ -455,13 +455,25 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-grid-mech {
   flex: 1; display: grid; gap: 4px 7px;
   grid-template-columns: 1.12fr 1fr 50px;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr auto;
   grid-template-areas:
     "data armor armor"
     "warrior structure structure"
+    "hitloc structure structure"
     "crits heat scale"
     "crits ammo scale";
 }
+/* Hit location, punch and kick tables, between the warrior data and the critical hit table. */
+.area-hitloc-mech { grid-area: hitloc; }
+.rs-mech-hit-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rs-mech-hit-table { font-size: 5.9pt; table-layout: fixed; }
+.rs-mech-hit-table th, .rs-mech-hit-table td { padding: 0 1px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-mech-hit-table th:first-child { width: 2.1em; }
+.rs-mech-hit-tables .rs-note { white-space: normal; line-height: 1.15; }
+.rs-mech-hit-tables .rs-subtitle { margin-top: 0; font-size: 6.8pt; }
+.rs-mech-hit-tables .rs-note { font-size: 5.8pt; margin-top: 2px; }
+.rs-grid-mech.tables-apart { grid-template-rows: auto auto 0 1fr auto; }
+.rs-tables-page .rs-mech-hit-table { font-size: 7.5pt; }
 .area-data { grid-area: data; } .area-armor { grid-area: armor; } .area-warrior { grid-area: warrior; }
 .area-structure { grid-area: structure; } .area-crits { grid-area: crits; } .area-heat { grid-area: heat; }
 .area-scale { grid-area: scale; } .area-ammo { grid-area: ammo; } .area-crew { grid-area: crew; }
@@ -546,7 +558,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   flex: none; width: 12px; box-sizing: border-box;
 }
 .rs-crit-group ol { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; font-size: 6.3pt; letter-spacing: -0.01em; }
-.rs-crit-group li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.rs-crit-group li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.08; }
 .rs-crit-group li.empty { color: #777; }
 .rs-crit-group li.item { font-weight: 700; }
 /* Names still long after abbreviation are condensed slightly rather than cut off. */
@@ -562,13 +574,13 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-crit-loc .rs-crit-group li { flex: 1 1 auto; display: flex; align-items: center; }
 .rs-crit-pad { flex: 1 1 0; margin: 7px 0 2px; }
 /* A clear gap between a location's 1-3 and 4-6 groups. */
-.rs-crit-group + .rs-crit-group { margin-top: 7px; }
+.rs-crit-group + .rs-crit-group { margin-top: 5px; }
 /* Tripods: the damage boxes under the head keep their own height. */
 .rs-crit-row > div > .rs-crit-damage { flex: none; }
 /* Warrior data: spread out to fill the panel beside the internal structure diagram. */
 .area-warrior { display: flex; flex-direction: column; justify-content: space-evenly; }
-.area-warrior .rs-fields { row-gap: 9px; margin-bottom: 6px; }
-.area-warrior .rs-hits th, .area-warrior .rs-hits td { padding-top: 3px; padding-bottom: 3px; }
+.area-warrior .rs-fields { row-gap: 3px; margin-bottom: 3px; }
+.area-warrior .rs-hits th, .area-warrior .rs-hits td { padding-top: 0; padding-bottom: 0; }
 .rs-crit-damage {
   display: grid; grid-template-columns: max-content max-content; column-gap: 6px; row-gap: 4px;
   align-items: center; align-self: start; justify-self: center;
