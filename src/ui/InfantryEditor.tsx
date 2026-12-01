@@ -12,6 +12,7 @@ import {
 } from '../rules/infantry';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { infantryDamage } from '../rules/damage';
 
@@ -267,7 +268,7 @@ function InfantrySummaryPanel({ design, summary, issues }: Props) {
   const mp = summary.mp;
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       <p className="weight-line"><strong>{summary.troopers}</strong> troopers · <strong>{summary.weight}</strong> tons</p>
       <div className="stats">
         <div><span className="muted">Move</span> {mp.walk}{mp.jump ? ` / ${mp.jump} ${design.motion === 'jump' ? 'jump' : 'VTOL'}` : ''}{mp.umu ? ` / ${mp.umu} UMU` : ''}</div>

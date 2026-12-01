@@ -20,6 +20,7 @@ import { AERO_AV } from '../rules/aeroAV';
 import { vesselBV, vesselCost } from '../rules/battleValue';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { vesselDamage } from '../rules/damage';
 
@@ -509,7 +510,7 @@ function VesselSummaryPanel({ design, summary, issues }: Props) {
   const readout = vesselReadout(design, summary, { bv: bv.total, cost: cost.total });
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       <div className={`weight-bar ${w.free < 0 ? 'over' : ''}`} aria-label="Tonnage used"><div style={{ width: `${pct}%` }} /></div>
       <p className="weight-line">
         <strong>{t(w.total)}</strong> / {t(design.tonnage)} tons{' '}

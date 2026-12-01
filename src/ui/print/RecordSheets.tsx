@@ -1,4 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
+import type { AnyDesign } from '../storage';
+import { unitImage } from '../unitImage';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ArmorFacing, Location, MechDesign } from '../../rules/types';
 import { LAM_TYPE_NAMES, TECH_BASE_NAMES, isIndustrial, isPatchwork, isQuad, isTripod, locationName } from '../../rules/types';
@@ -378,6 +380,16 @@ function MotiveDamageTable({ motive, label }: { motive: string; label: string })
   );
 }
 
+/**
+ * The unit's picture (MegaMek's top-down icon) in the corner of its data panel, beside the Type and movement
+ * lines. Sheets only show a picture of the unit itself (its model or chassis), not a generic one.
+ */
+function SheetPicture({ design }: { design: AnyDesign }) {
+  const img = unitImage(design);
+  if (img.match === 'generic') return null;
+  return <img className="rs-unit-picture" src={img.src} alt="" />;
+}
+
 function SheetHeader({ kind, name }: { kind: string; name: string }) {
   return (
     <header className="rs-header">
@@ -509,6 +521,8 @@ function MechFigure({ design, values, kind, rear }: {
 }) {
   return (
     <div className={`rs-mech-figure ${kind} ${isQuad(design) ? 'quad' : isTripod(design) ? 'tripod' : ''} ${rear ? 'with-rear' : ''} ${design.tonnage > 100 ? 'dense' : ''}`}>
+      {/* The armor diagram's empty top-left cells, beside the head, hold the unit's picture, sized to fit them. */}
+      {kind === 'armor' && <div className="rs-figure-picture"><SheetPicture design={design} /></div>}
       {BODY.filter(({ loc }) => loc !== 'CL' || isTripod(design)).map(({ loc, area }) => (
         <div key={loc} className={`rs-plate plate-${area}`} style={{ gridArea: area }}>
           <div className="rs-plate-label">{locationName(design, loc)} <b>({values[loc]})</b></div>
@@ -720,6 +734,7 @@ export function VehicleRecordSheet({ design }: { design: VehicleDesign }) {
       <div className={`rs-grid-vehicle ${tablesApart ? '' : 'with-tables'} ${isVtol ? 'no-motive' : ''}`}>
         <Panel title="Vehicle Data" className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={name} wide />
             <div className="rs-move">
               <span className="rs-label">Movement Points:</span>
@@ -866,6 +881,7 @@ export function SupportRecordSheet({ design }: { design: SupportVehicleDesign })
       <div className={`rs-grid-vehicle ${withTables && !tablesApart ? 'with-tables' : ''} ${design.svType === 'vtol' ? 'no-motive' : ''}`}>
         <Panel title="Vehicle Data" className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={name} wide />
             <div className="rs-move">
               <span className="rs-label">{info.aero ? 'Thrust:' : 'Movement Points:'}</span>
@@ -998,6 +1014,7 @@ export function FighterRecordSheet({ design }: { design: FighterDesign }) {
       <div className={`rs-grid-fighter ${conventional ? '' : 'with-heat'}`}>
         <Panel title="Fighter Data" className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={`${name}${design.omni ? ' (OmniFighter)' : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Thrust:</span>
@@ -1131,6 +1148,7 @@ export function VesselRecordSheet({ design }: { design: VesselDesign }) {
       <div className="rs-grid-fighter rs-grid-vessel">
         <Panel title="Craft Data" className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={large ? name : `${name} (${design.military ? 'military' : 'civilian'} ${design.shape})`} wide />
             <div className="rs-move">
               <span className="rs-label">Thrust:</span>
@@ -1291,6 +1309,7 @@ export function BattleArmorRecordSheet({ design }: { design: BattleArmorDesign }
       <div className="rs-grid-ba">
         <Panel title="Squad Data" className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={`${name} — ${BA_WEIGHT_CLASS_NAMES[design.weightClass]} ${design.chassisType}${design.exoskeleton ? ' exoskeleton' : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Movement:</span>
@@ -1381,6 +1400,7 @@ export function StationaryRecordSheet({ design }: { design: StationaryDesign }) 
       <div className="rs-grid-ba">
         <Panel title={handheld ? 'Weapon Data' : 'Emplacement Data'} className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={`${name} — ${handheld ? `${design.tonnage}-ton handheld weapon` : `gun emplacement${design.turret ? ' (turret)' : ''}`}`} wide />
             <Field label="Tech Base" value={techBase(design)} />
             <Field label="Era" value={eraName(design)} />
@@ -1459,6 +1479,7 @@ export function ProtoMechRecordSheet({ design }: { design: ProtoMechDesign }) {
       <div className="rs-grid-ba">
         <Panel title="ProtoMech Data" className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={`${name} — ${design.tonnage}-ton ${PROTO_MOTION_NAMES[design.motion].toLowerCase()}${s.ultraheavy ? ' (ultraheavy)' : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Movement:</span>
@@ -1554,6 +1575,7 @@ export function InfantryRecordSheet({ design }: { design: InfantryDesign }) {
       <div className="rs-grid-inf">
         <Panel title="Platoon Data" className="area-data">
           <div className="rs-fields aligned">
+            <SheetPicture design={design} />
             <Field label="Type" value={`${INFANTRY_MOTION_NAMES[design.motion]}${design.beast ? ` (${design.beast})` : ''}`} wide />
             <div className="rs-move">
               <span className="rs-label">Movement:</span>

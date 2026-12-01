@@ -1,0 +1,48 @@
+Unit pictures: "MegaMek Data" by the MegaMek Development Team (https://github.com/MegaMek/mm-data),
+taken from data/images/units at commit 3152c01d78f11b6b9e8a39bdf9b0514d460731d3.
+Licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0): https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+MechWarrior, BattleMech, 'Mech and AeroTech are registered trademarks of The Topps Company, Inc.
+Catalyst Game Labs is a trademark of InMediaRes Productions, LLC. MechForger is not endorsed by or
+affiliated with MegaMek, Topps, Catalyst Game Labs or Microsoft.
+
+Artists credited in MegaMek's mekset.txt:
+  vestifex
+  grfx_slade
+  RAw
+  Ben Mazur
+  Dima Nemchenko (nemchenk)
+  Exo
+  Cyric27
+  Charlie Brown
+  rakkasan@users.sourceforge.net
+  Sung Mehta
+  Captain Torc
+  Blazindizzy
+  BH-21
+  starcaptaintorc
+  LeTigre
+  brandfuchs
+  ploopy
+  vertigo
+  majortom88
+  Niels Naumann
+  Jan Rzadkowski
+  Warhammer6R
+  Cyric anvil3a@hotmail.com
+  Carpe Mortis (Alan Bell)
+  victor23
+  hopalong
+  Shatara
+  sulla
+  Megasaurer
+  archonlomendil@hotmail.com
+  Mattiator
+  Deadborder
+  SteveRestless
+  {chassis/exact} [model] [image filename]
+  Images should be greyscale, 84x72 pixel GIF files with the chassis centered.
+  The tinting process is subtractive, so make images light.
+  As of v0.29.61, mekset files can include other mekset files.
+  defaults

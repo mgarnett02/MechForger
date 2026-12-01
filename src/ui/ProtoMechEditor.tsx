@@ -10,6 +10,7 @@ import {
 } from '../rules/protomech';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { protoMechDamage } from '../rules/damage';
 
@@ -277,7 +278,7 @@ function ProtoSummaryPanel({ design, summary, issues }: Props) {
   const readout = protoMechReadout(design, summary);
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       <div className={`weight-bar ${over ? 'over' : ''}`} aria-label="Tonnage used"><div style={{ width: `${pct}%` }} /></div>
       <p className="weight-line">
         <strong>{tons(w.total)}</strong> / {design.tonnage} t{' '}

@@ -22,6 +22,7 @@ import {
 import { NumberField } from './NumberField';
 import { vehicleBV, vehicleCost } from '../rules/battleValue';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { vehicleDamage } from '../rules/damage';
 
@@ -451,7 +452,7 @@ function VehicleSummaryPanel({ design, summary, issues }: Props) {
   const readout = vehicleReadout(design, summary, { bv: bv.total, cost: cost.total });
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       <div className={`weight-bar ${w.free < 0 ? 'over' : ''}`} aria-label="Tonnage used">
         <div style={{ width: `${pct}%` }} />
       </div>

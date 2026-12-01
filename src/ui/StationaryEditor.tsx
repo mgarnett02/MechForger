@@ -11,6 +11,7 @@ import {
 } from '../rules/stationary';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { stationaryDamage } from '../rules/damage';
 
@@ -182,7 +183,7 @@ function StationarySummaryPanel({ design, summary, issues }: Props) {
   const over = w.free < -1e-9;
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       {handheld ? (
         <>
           <div className={`weight-bar ${over ? 'over' : ''}`} aria-label="Tonnage used"><div style={{ width: `${Math.min(100, (w.total / Math.max(0.5, design.tonnage)) * 100)}%` }} /></div>

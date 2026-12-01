@@ -15,6 +15,7 @@ import {
 } from '../rules/support';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { supportDamage } from '../rules/damage';
 import { supportBV, supportCost } from '../rules/battleValue';
@@ -432,7 +433,7 @@ function SupportSummaryPanel({ design, summary, issues }: Props) {
   const pct = Math.min(100, (w.total / Math.max(0.001, design.tonnage)) * 100);
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       <div className={`weight-bar ${w.free < 0 ? 'over' : ''}`}><div style={{ width: `${pct}%` }} /></div>
       <p className="weight-line">
         <strong>{t(w.total)}</strong> / {t(design.tonnage)} tons{' '}

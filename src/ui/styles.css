@@ -991,3 +991,18 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .design-files-save input { flex: 0 1 22rem; min-width: 10rem; }
 .design-files-warn, .design-files-error { color: var(--bad); }
 .design-files-error { margin: 0; }
+/* Unit pictures (MegaMek's top-down icons): a paper-coloured tile so the grey line art reads in either theme. */
+.summary-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.unit-picture { margin: 0; flex: none; background: #f7f6f2; border: 1px solid var(--border); border-radius: 8px; padding: 4px; line-height: 0; }
+.unit-picture img { display: block; width: 84px; height: 72px; }
+.unit-picture.generic img { opacity: 0.6; }
+/* Record sheets: the unit's picture in the top-right corner of the data panel, beside the Type and movement lines. */
+.rs-fields.aligned { position: relative; }
+.rs-unit-picture { position: absolute; top: -1px; right: 0; width: 38px; height: 33px; }
+.rs-fields.aligned:has(.rs-unit-picture) > .rs-field.wide:nth-child(2), .rs-fields.aligned:has(.rs-unit-picture) > .rs-move { padding-right: 44px; }
+/* Emplacements and handheld weapons have no movement line: the picture sits beside all their fields instead. */
+.stationary .rs-fields.aligned:has(.rs-unit-picture) { padding-right: 70px; }
+.stationary .rs-unit-picture { width: 63px; height: 54px; top: 0; }
+/* 'Mechs: in the armor diagram's empty top-left cells; the cell, not the picture, sets the size (up to the icon's own). */
+.rs-figure-picture { grid-row: 1; grid-column: 1 / 3; height: 0; min-height: 100%; display: flex; align-items: center; }
+.rs-figure-picture .rs-unit-picture { position: static; height: 100%; width: auto; max-height: 72px; max-width: 100%; object-fit: contain; }

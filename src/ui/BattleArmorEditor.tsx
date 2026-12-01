@@ -12,6 +12,7 @@ import {
 } from '../rules/battlearmor';
 import { NumberField } from './NumberField';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { battleArmorDamage } from '../rules/damage';
 
@@ -313,7 +314,7 @@ function BASummaryPanel({ design, summary, issues }: Props) {
   const readout = battleArmorReadout(design);
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       <div className={`weight-bar ${over ? 'over' : ''}`} aria-label="Trooper weight used"><div style={{ width: `${pct}%` }} /></div>
       <p className="weight-line">
         <strong>{kg(w.total)}</strong> / {kg(summary.trooperLimit)} per trooper{' '}

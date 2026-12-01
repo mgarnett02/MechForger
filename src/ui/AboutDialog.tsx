@@ -23,6 +23,13 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           MegaMek Development Team (github.com/MegaMek/mm-data), licensed under Creative Commons
           Attribution-NonCommercial-ShareAlike 4.0. The converted data is shared under the same license.
         </p>
+        <h3>Unit pictures</h3>
+        <p>
+          The unit pictures are MegaMek's top-down map icons, from <b>MegaMek Data</b> by the MegaMek Development Team
+          (github.com/MegaMek/mm-data), licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0, by the
+          artists credited in MegaMek's mekset.txt (listed in unit-images/CREDITS.txt). A design with no picture of its
+          own shows its chassis's picture, or a generic one for its kind of unit.
+        </p>
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
           <button className="primary" onClick={onClose} autoFocus>Close</button>
         </div>

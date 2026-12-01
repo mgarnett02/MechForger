@@ -5,6 +5,7 @@ import type { Issue } from '../rules/validation';
 import { technicalReadout } from '../rules/readout';
 import { mechBV, mechCost } from '../rules/battleValue';
 import { ValueCard } from './ValueCard';
+import { SummaryHeading } from './UnitPicture';
 import { DamageChart } from './DamageChart';
 import { damageByRange } from '../rules/damage';
 
@@ -37,7 +38,7 @@ export function SummaryPanel({ design, summary, issues }: Props) {
 
   return (
     <section className="panel">
-      <h2>Summary</h2>
+      <SummaryHeading design={design} />
       <div className={`weight-bar ${w.free < 0 ? 'over' : ''}`} aria-label="Tonnage used">
         <div style={{ width: `${pct}%` }} />
       </div>
