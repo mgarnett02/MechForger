@@ -2,6 +2,8 @@
   "name": "mechforger",
   "private": true,
   "version": "1.0.0-beta",
+  "license": "CC-BY-NC-SA-4.0",
+  "description": "Free, fan-made BattleTech unit designer and record sheet generator",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,7 +28,6 @@
     "vite": "^5.4.10",
     "vitest": "^2.1.4"
   },
-  "description": "BattleTech BattleMech construction tool",
   "author": "mgarnett02",
   "main": "electron/main.cjs",
   "build": {

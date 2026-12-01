@@ -1,7 +1,24 @@
 # MechForger
 
-A free, fan-made application to design BattleMechs and combat vehicles for the
-BattleTech tabletop game.
+A free, fan-made BattleTech unit designer and record sheet generator: design BattleMechs, combat and support
+vehicles, aerospace fighters, spacecraft, battle armor, ProtoMechs, infantry and gun emplacements for the
+BattleTech tabletop game, check them against the construction rules, and print record sheets.
+
+**[⬇ Download for Windows](https://github.com/mgarnett02/MechForger/releases/latest)** ·
+**[▶ Use it in your browser](https://mgarnett02.github.io/MechForger/)**
+
+![The MechForger editor with an Atlas AS7-D](docs/screenshots/editor.png)
+
+<p align="center"><img src="docs/screenshots/record-sheet.png" alt="A printed BattleMech record sheet" width="480"></p>
+
+### Getting MechForger
+
+- **Windows app:** open the [latest release](https://github.com/mgarnett02/MechForger/releases/latest) and download
+  `MechForger-Setup-….exe` (installer, recommended), or the `-win.zip` to run without installing. The app is not
+  code-signed, so Windows SmartScreen may say "Windows protected your PC" the first time: choose
+  **More info → Run anyway**.
+- **Browser:** the [web version](https://mgarnett02.github.io/MechForger/) runs in any modern browser with nothing to
+  install. Designs are saved and loaded as files, as in the app.
 
 ## Legal Disclaimer
 
@@ -477,7 +494,10 @@ npm run convert-canon -- /path/to/mm-data
 
 ## Download (Windows)
 
-Every push to `main` builds Windows executables with GitHub Actions:
+Released versions are on the [Releases page](https://github.com/mgarnett02/MechForger/releases/latest). Beta versions
+are marked as pre-releases.
+
+Every push to `main` also builds Windows executables with GitHub Actions:
 
 1. Open the repository's **Actions** tab → **Windows build** → the latest run.
 2. Download the **MechForger-windows** artifact (a zip) at the bottom of the page.
@@ -489,8 +509,14 @@ Every push to `main` builds Windows executables with GitHub Actions:
      whole app (about 250 MB, Electron included) to a temporary folder **every time it starts**, so it
      takes several seconds longer to open, especially while Windows Defender scans the unpacked files.
 
-Pushing a version tag (e.g. `git tag v0.2.0 && git push origin v0.2.0`) also
-publishes these files on the repository's **Releases** page.
+Pushing a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) also
+publishes these files on the repository's **Releases** page; a tag with a hyphen (e.g. `v1.0.0-beta`) is published
+as a pre-release.
+
+## Web version
+
+Every push to `main` also publishes the browser version to GitHub Pages, at
+<https://mgarnett02.github.io/MechForger/> (workflow: `.github/workflows/pages.yml`).
 
 The executables are not code-signed, so Windows SmartScreen may warn the first
 time: choose **More info → Run anyway**.
@@ -545,3 +571,13 @@ Chain drape aprons and ponchos, munitions no canon unit carries (smoke,
 tandem-charge, and so on), and per-configuration jump jet type or tech base on OmniMechs
 (mixed-tech and improved-jump-jet configurations of a standard Prime are left out of the canon list).
 
+## License
+
+MechForger is licensed under the
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+(CC BY-NC-SA 4.0), the same license as the MegaMek Data it builds on; see [`LICENSE`](LICENSE). You may share and
+adapt it for non-commercial purposes, with credit, under the same license.
+
+It bundles canon unit data and unit pictures from [MegaMek Data](https://github.com/MegaMek/mm-data) by the MegaMek
+Development Team, also CC BY-NC-SA 4.0 (credits in `src/data/canon/LICENSE.md` and `public/unit-images/CREDITS.txt`).
+BattleTech and its trademarks belong to their owners; see the Legal Disclaimer above.
