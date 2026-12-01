@@ -2,9 +2,22 @@ import type { AnyDesign } from './storage';
 import { designKey, parseAny } from './storage';
 
 /** File API provided by the desktop app (electron/preload.cjs). Absent in a plain browser. */
-interface DesktopFiles {
+export interface DesktopFiles {
   save(suggestedName: string, text: string): Promise<string | null>;
   open(): Promise<{ name: string; text: string } | null>;
+  // MechForger's own (themed) Save / Load dialogs.
+  home?(): Promise<string>;
+  list?(folder: string): Promise<FolderListing>;
+  write?(folder: string, name: string, text: string, overwrite: boolean): Promise<{ saved?: string; exists?: boolean }>;
+  used?(folder: string): Promise<void>;
+  chooseFolder?(start: string): Promise<string | null>;
+}
+
+export interface FolderListing {
+  folder: string;
+  parent: string | null;
+  folders: string[];
+  files: { name: string; modified: number; text: string | null }[];
 }
 
 /** The subset of the browser File System Access API used here (Chrome and Edge). */
@@ -13,7 +26,9 @@ interface PickerWindow {
   showOpenFilePicker?: (o: object) => Promise<{ getFile(): Promise<File> }[]>;
 }
 
-const desktop = (): DesktopFiles | undefined => (window as unknown as { mechforgerFiles?: DesktopFiles }).mechforgerFiles;
+export const desktop = (): DesktopFiles | undefined => (window as unknown as { mechforgerFiles?: DesktopFiles }).mechforgerFiles;
+/** The desktop app offers MechForger's own Save / Load dialogs (older builds only have the system ones). */
+export const hasFileDialogs = () => !!desktop()?.list;
 const pickers = () => window as unknown as PickerWindow;
 const PICKER_TYPES = [{ description: 'MechForger design', accept: { 'application/json': ['.json'] } }];
 
@@ -70,6 +85,17 @@ function pickWithInput(): Promise<File | null> {
     input.oncancel = () => resolve(null);
     input.click();
   });
+}
+
+/** Parse a design file's text; throws if it is not a design. */
+export function parseDesignText(name: string, text: string): AnyDesign {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error(`${name} is not a MechForger design file`);
+  }
+  return parseAny(raw);
 }
 
 /** Ask for a design file and parse it. Resolves to null if cancelled; throws if the file is not a design. */

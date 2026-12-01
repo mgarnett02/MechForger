@@ -352,6 +352,14 @@ th.c, td.c { text-align: center; font-variant-numeric: tabular-nums; }
   position: fixed; inset: 0; z-index: 200; overflow: auto;
   background: color-mix(in srgb, var(--bg) 70%, #000 30%);
 }
+/* MechForger's own print dialog (desktop app), above the preview; never printed. */
+.print-dialog-backdrop { z-index: 300; }
+.modal.print-dialog { width: min(440px, 100%); }
+.print-dialog-fields { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem 0.9rem; align-items: center; margin: 1rem 0; }
+.print-dialog-fields input[type=number] { width: 5rem; }
+.print-dialog-fields select { min-width: 0; }
+.print-dialog-error { color: var(--bad); margin: 0 0 0.75rem; }
+.print-dialog-buttons { margin-top: 0.5rem; }
 .print-controls {
   position: sticky; top: 0; z-index: 1;
   display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
@@ -364,7 +372,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .print-pages.paper-a4 .record-sheet { width: 210mm; min-height: 297mm; }
 .record-sheet {
   max-width: 100%;
-  background: #fff; color: #111; padding: 7mm; box-sizing: border-box;
+  /* 8 mm, the same as the printed page margin (@page), so what fits on screen fits on paper. */
+  background: #fff; color: #111; padding: 8mm; box-sizing: border-box;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
   font: 8pt/1.2 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
   display: flex; flex-direction: column;
@@ -575,7 +584,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-heat-table .left { text-align: left; }
 .rs-heat-table tbody tr:nth-child(even) td { background: #eee; }
 /* A line of space between the rule under the heat table and the heat sinks. */
-.rs-heat-sinks { border-top: 1.5px solid #111; margin-top: 3px; padding-top: 13px; display: flex; flex-direction: column; gap: 2px; }
+.rs-heat-sinks { border-top: 1.5px solid #111; margin-top: 3px; padding-top: 11px; display: flex; flex-direction: column; gap: 2px; }
 /* Spacecraft have no heat table above their heat sinks. */
 .record-sheet.vessel .rs-heat-sinks { padding-top: 3px; }
 .rs-heat-scale {
@@ -649,7 +658,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-grid-vehicle.with-tables .area-notes .rs-lines { flex: none; height: 0.85in; min-height: 0; }
 /* Vehicle ammunition: a small box per shot, in groups of ten lined up in columns. */
 .ammo-dots { display: grid; column-gap: 5px; row-gap: 1.5px; margin-top: 2px; justify-content: start; }
-.rs-ammo:has(.ammo-dots) { gap: 5px; }
+.rs-ammo:has(.ammo-dots) { gap: 4px; }
 /* Battle armor / ProtoMech ammunition: a numbered row of boxes for each trooper or ProtoMech. */
 .rs-unit-ammo-rows { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
 .rs-unit-ammo-row { display: inline-flex; align-items: flex-start; gap: 3px; font-size: 6.5pt; }
@@ -714,6 +723,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   html, body { background: #fff !important; margin: 0 !important; }
   .app { padding: 0 !important; margin: 0 !important; max-width: none !important; }
   .app > :not(.print-overlay) { display: none !important; }
+  .print-dialog-backdrop { display: none !important; }
   .print-overlay { position: static; overflow: visible; background: none; }
   .print-controls { display: none; }
   .print-pages { padding: 0; gap: 0; display: block; }
@@ -872,7 +882,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .record-sheet.fighter .vplate-rw { border-radius: 4px 14px 6px 4px; }
 .quarters-grid { display: flex; flex-direction: column; gap: 0.3rem; }
 /* Spacecraft ammunition: name, then "Shots" and the bin size in fixed columns so they line up. */
-.rs-ammo-line { display: grid; grid-template-columns: 1fr auto 2.5em; column-gap: 3px; align-items: baseline; font-size: 7pt; border-bottom: 1px dotted #999; padding: 2px 0; }
+.rs-ammo-line { display: grid; grid-template-columns: 1fr auto 2.5em; column-gap: 3px; align-items: baseline; font-size: 7pt; border-bottom: 1px dotted #999; padding: 1.5px 0; }
 .rs-ammo-line .num { text-align: left; }
 .rs-cargo td { font-size: 7pt; }
 .record-sheet.vessel .rs-vehicle-figure .pips > span { width: 7px; height: 7px; border-width: 1px; }
@@ -961,3 +971,23 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .rs-large-armor .rs-fighter-si { padding: 8px 10px; }
 /* Velocity records sit in the middle of their panel, top to bottom. */
 .rs-panel.rs-velocity-panel { display: flex; flex-direction: column; justify-content: center; }
+/* MechForger's own Save / Load dialog (desktop app). */
+.modal.design-files { width: min(980px, 100%); height: min(720px, calc(100vh - 32px)); display: flex; flex-direction: column; gap: 0.6rem; }
+.design-files-folder { display: flex; gap: 0.5rem; align-items: center; }
+.design-files-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.5rem; background: var(--bg); }
+.design-files-filters { display: flex; gap: 0.5rem; }
+.design-files-filters input[type=search] { flex: 1; }
+.design-files-list { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.design-files-list thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.design-files-list th.left, .design-files-list td.left { text-align: left; }
+.design-files-list td.num, .design-files-list th:not(.left) { text-align: right; font-variant-numeric: tabular-nums; }
+.design-files-list tbody tr { cursor: pointer; }
+.design-files-list tbody tr:hover td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.design-files-list tr.selected td { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.design-files-list tr.design-files-bad td { color: var(--muted); cursor: default; }
+.design-files-dir td { font-weight: 600; }
+.design-files-save { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.design-files-save input { flex: 0 1 22rem; min-width: 10rem; }
+.design-files-warn, .design-files-error { color: var(--bad); }
+.design-files-error { margin: 0; }

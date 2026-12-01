@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Paper } from './PrintDialog';
+import { PrintDialog, desktopPrint } from './PrintDialog';
 import type { MechDesign } from '../../rules/types';
 import { configurationDesigns } from '../../rules/omni';
 import type { VehicleDesign } from '../../rules/vehicle';
@@ -24,14 +26,7 @@ interface Props {
   onClose: () => void;
 }
 
-type Paper = 'letter' | 'a4';
 
-/** In the desktop app, print through Electron so the dialog starts in portrait; in a browser, the page's @page rule does it. */
-function printSheets(paper: Paper) {
-  const desktop = (window as unknown as { mechforgerPrint?: { print: (paper: Paper) => Promise<boolean> } }).mechforgerPrint;
-  if (desktop) void desktop.print(paper);
-  else window.print();
-}
 
 /** Full-screen preview of the record sheet(s), printed with the browser / app print dialog. */
 export function PrintPreview({ design, onClose }: Props) {
@@ -40,8 +35,15 @@ export function PrintPreview({ design, onClose }: Props) {
   const [allConfigs, setAllConfigs] = useState(false);
   const [paper, setPaper] = useState<Paper>(() => (navigator.language === 'en-US' ? 'letter' : 'a4'));
 
+  // The desktop app prints through MechForger's own (themed) print dialog; a browser uses its own.
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const dialogOpenRef = useRef(false);
+  dialogOpenRef.current = dialogOpen;
+  const print = () => (desktopPrint() ? setDialogOpen(true) : window.print());
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // Escape closes the print dialog first, then the preview.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (dialogOpenRef.current ? setDialogOpen(false) : onClose());
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -53,6 +55,19 @@ export function PrintPreview({ design, onClose }: Props) {
     document.head.appendChild(style);
     return () => style.remove();
   }, [paper]);
+
+  // The desktop app's print dialog has no preview of its own, so it gets a Print preview button; a browser's
+  // print dialog already shows one.
+  const canPreview = !!desktopPrint()?.preview;
+  const [previewing, setPreviewing] = useState(false);
+  const preview = async () => {
+    setPreviewing(true);
+    try {
+      await desktopPrint()?.preview?.(paper, `${design.chassis} ${design.model}`.trim() || 'Record sheet');
+    } finally {
+      setPreviewing(false);
+    }
+  };
 
   const mechs: MechDesign[] = mech
     ? mech.omni && allConfigs
@@ -78,10 +93,14 @@ export function PrintPreview({ design, onClose }: Props) {
           </select>
         </label>
         <span className="spacer" />
-        <span className="muted small">Choose “Save as PDF” in the print dialog for a PDF.</span>
-        <button className="primary" onClick={() => printSheets(paper)}>Print…</button>
+        <span className="muted small">
+          {canPreview ? 'Print preview shows the pages as they will print, and can save them as a PDF.' : 'Choose “Save as PDF” in the print dialog for a PDF.'}
+        </span>
+        {canPreview && <button onClick={() => void preview()} disabled={previewing}>{previewing ? 'Preparing…' : 'Print preview…'}</button>}
+        <button className="primary" onClick={print}>Print…</button>
         <button onClick={onClose}>Close</button>
       </div>
+      {dialogOpen && <PrintDialog paper={paper} onPaper={setPaper} sheets={isMech ? mechs.length : 1} onClose={() => setDialogOpen(false)} />}
       <div className={`print-pages paper-${paper}`}>
         {isMech
           ? mechs.map((m, i) => <MechRecordSheet key={i} design={m} />)

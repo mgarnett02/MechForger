@@ -48,7 +48,8 @@ import {
   clearLegacySaved, loadCurrent, loadCurrentBattleArmor, saveCurrentBattleArmor, loadCurrentProtoMech, saveCurrentProtoMech, loadCurrentStationary, saveCurrentStationary, loadCurrentInfantry, saveCurrentInfantry, loadCurrentFighter, loadCurrentSupport, loadCurrentVessel, loadCurrentVehicle, loadUnit,
   saveCurrent, saveCurrentFighter, saveCurrentSupport, saveCurrentVessel, saveCurrentVehicle, saveUnit, unitTypeOf,
 } from './storage';
-import { loadDesignFile, saveDesignFile } from './designFiles';
+import { hasFileDialogs, loadDesignFile, saveDesignFile } from './designFiles';
+import { DesignFileDialog } from './DesignFileDialog';
 
 export function App() {
   const [unit, setUnit] = useState<UnitType>(() => loadUnit());
@@ -69,6 +70,8 @@ export function App() {
   const [printing, setPrinting] = useState(false);
   const [about, setAbout] = useState(false);
   const [canon, setCanon] = useState(false);
+  // The desktop app's own (themed) Save / Load dialog.
+  const [fileDialog, setFileDialog] = useState<'save' | 'load' | null>(null);
   useEffect(() => applyTheme(theme), [theme]);
   // Delete the design list that older versions kept inside the app (designs are now saved as files).
   useEffect(() => clearLegacySaved(), []);
@@ -196,6 +199,7 @@ export function App() {
   const era = getEra(active.era);
 
   const onSave = async () => {
+    if (hasFileDialogs()) { setFileDialog('save'); return; }
     try {
       const name = await saveDesignFile(active);
       if (name) setNotice(`Saved ${name}`);
@@ -205,6 +209,7 @@ export function App() {
   };
 
   const onLoad = async () => {
+    if (hasFileDialogs()) { setFileDialog('load'); return; }
     try {
       const picked = await loadDesignFile();
       if (!picked) return;
@@ -219,6 +224,15 @@ export function App() {
     <div className="app">
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {canon && <CanonBrowser unit={unit} onLoad={load} onClose={() => setCanon(false)} />}
+      {fileDialog && (
+        <DesignFileDialog
+          mode={fileDialog}
+          design={active}
+          onLoad={(d, name) => { load(d); setNotice(`Loaded ${name}`); }}
+          onSaved={(name) => setNotice(`Saved ${name}`)}
+          onClose={() => setFileDialog(null)}
+        />
+      )}
       {printing && <PrintPreview design={active} onClose={() => setPrinting(false)} />}
       {eraDialog && (
         <EraDialog
