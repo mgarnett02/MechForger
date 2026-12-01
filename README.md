@@ -9,7 +9,7 @@ BattleTech tabletop game, check them against the construction rules, and print r
 
 ![The MechForger editor with an Atlas AS7-D](docs/screenshots/editor.png)
 
-<p align="center"><img src="docs/screenshots/record-sheet.png" alt="A printed BattleMech record sheet" width="480"></p>
+<p align="center"><img src="docs/screenshots/record-sheet-atlas.png" alt="A printed BattleMech record sheet" width="480"></p>
 
 ### Getting MechForger
 
