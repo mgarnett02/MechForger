@@ -1,7 +1,7 @@
 // Build the Windows package on this machine, as the GitHub "Windows build" workflow does, and copy the
 // result into bin/.
 //
-//   npm run dist:local          tests, build, then the .zip into bin/ (e.g. MechForger-1.0-Beta-win.zip)
+//   npm run dist:local          tests, build, then the .zip into bin/ (e.g. MechForger-1.0-win.zip)
 //   npm run dist:local -- --all also the installer and portable .exe
 //   npm run dist:local -- --skip-tests
 import { execSync } from 'node:child_process';

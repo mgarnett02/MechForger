@@ -1,7 +1,7 @@
 {
   "name": "mechforger",
   "private": true,
-  "version": "1.0.0-beta",
+  "version": "1.0.0",
   "license": "CC-BY-NC-SA-4.0",
   "description": "Free, fan-made BattleTech unit designer and record sheet generator",
   "type": "module",
